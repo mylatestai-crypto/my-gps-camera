@@ -1,0 +1,2536 @@
+```html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#000000" />
+  <title>GPS Map Camera</title>
+
+  <!-- Inter Font for Crisp Android Camera UI & Stamp Typography -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+          colors: {
+            brandYellow: '#FFC800',
+            brandNavy: '#141B34',
+            darkSurface: '#12141A',
+            darkCard: '#1A1D26',
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      background-color: #000000;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    @keyframes shutterFlash {
+      0% { opacity: 0.88; }
+      100% { opacity: 0; }
+    }
+    .animate-shutter {
+      animation: shutterFlash 240ms ease-out forwards;
+    }
+
+    @keyframes focusPulse {
+      0% { transform: translate(-50%, -50%) scale(1.35); opacity: 0; }
+      25% { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+      80% { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+      100% { transform: translate(-50%, -50%) scale(0.92); opacity: 0; }
+    }
+    .animate-focus-ring {
+      animation: focusPulse 900ms ease-out forwards;
+    }
+
+    .sheet-backdrop { transition: opacity 200ms ease; }
+    .sheet-panel { transition: transform 260ms cubic-bezier(0.22, 1, 0.36, 1); }
+
+    input[type="date"], input[type="time"] {
+      color-scheme: dark;
+    }
+  </style>
+</head>
+<body class="bg-black text-white antialiased flex items-center justify-center">
+
+  <!-- Responsive Mobile Shell (Full 100dvh on Android, sleek phone frame on desktop) -->
+  <div id="appShell" class="relative w-full h-[100dvh] sm:max-w-[430px] sm:max-h-[900px] sm:rounded-[30px] sm:border sm:border-white/10 sm:shadow-2xl bg-black overflow-hidden flex flex-col">
+
+    <!-- ========================================================= -->
+    <!-- SCREEN 1: LANGUAGE SELECTION (LIGHT MODE - EXACT REPLICA) -->
+    <!-- ========================================================= -->
+    <section id="languageScreen" class="hidden absolute inset-0 z-50 bg-white text-[#141B34] flex flex-col">
+      <!-- Header -->
+      <div class="px-6 pt-10 pb-5 text-center shrink-0">
+        <h1 class="text-[21px] font-extrabold tracking-tight text-[#141B34]">
+          Choose Your Preferred Language
+        </h1>
+        <p class="mt-2.5 text-[13.5px] leading-relaxed text-[#64748B] max-w-[320px] mx-auto">
+          From the below languages, Please choose your native language, later you can change language from settings.
+        </p>
+      </div>
+
+      <!-- Language List -->
+      <div class="flex-1 overflow-y-auto no-scrollbar px-5 pb-6">
+        <!-- Row 1: English -->
+        <button type="button" data-lang="en" class="lang-row w-full flex items-center justify-between py-4 border-b border-slate-200/80 active:bg-slate-50 transition">
+          <div class="flex items-center gap-3.5">
+            <!-- US Flag SVG -->
+            <span class="w-9 h-6 rounded-[4px] overflow-hidden shadow-sm border border-slate-200 shrink-0 flex items-center justify-center bg-white">
+              <svg viewBox="0 0 36 24" class="w-full h-full">
+                <rect width="36" height="24" fill="#B22234"/>
+                <path d="M0 3h36M0 7h36M0 11h36M0 15h36M0 19h36M0 23h36" stroke="#FFFFFF" stroke-width="1.85"/>
+                <rect width="15" height="13" fill="#3C3B6E"/>
+                <g fill="#FFFFFF">
+                  <circle cx="3" cy="2.6" r="0.8"/><circle cx="6" cy="2.6" r="0.8"/><circle cx="9" cy="2.6" r="0.8"/><circle cx="12" cy="2.6" r="0.8"/>
+                  <circle cx="4.5" cy="5.2" r="0.8"/><circle cx="7.5" cy="5.2" r="0.8"/><circle cx="10.5" cy="5.2" r="0.8"/>
+                  <circle cx="3" cy="7.8" r="0.8"/><circle cx="6" cy="7.8" r="0.8"/><circle cx="9" cy="7.8" r="0.8"/><circle cx="12" cy="7.8" r="0.8"/>
+                  <circle cx="4.5" cy="10.4" r="0.8"/><circle cx="7.5" cy="10.4" r="0.8"/><circle cx="10.5" cy="10.4" r="0.8"/>
+                </g>
+              </svg>
+            </span>
+            <span class="text-[15.5px] font-bold text-[#141B34]">English</span>
+          </div>
+          <span class="lang-check w-6 h-6 rounded-full bg-brandYellow text-white flex items-center justify-center shadow-sm">
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+          </span>
+        </button>
+
+        <!-- Row 2: Indian Languages Accordion -->
+        <div class="border-b border-slate-200/80">
+          <button id="btnIndianAccordion" type="button" class="w-full flex items-center justify-between py-4 active:bg-slate-50 transition">
+            <div class="flex items-center gap-3.5">
+              <!-- India Flag SVG -->
+              <span class="w-9 h-6 rounded-[4px] overflow-hidden shadow-sm border border-slate-200 shrink-0 flex items-center justify-center">
+                <svg viewBox="0 0 36 24" class="w-full h-full">
+                  <rect width="36" height="8" y="0" fill="#FF9933"/>
+                  <rect width="36" height="8" y="8" fill="#FFFFFF"/>
+                  <rect width="36" height="8" y="16" fill="#138808"/>
+                  <circle cx="18" cy="12" r="2.7" fill="none" stroke="#000080" stroke-width="0.9"/>
+                  <circle cx="18" cy="12" r="0.6" fill="#000080"/>
+                </svg>
+              </span>
+              <span class="text-[15.5px] font-medium text-[#1E293B]">Indian Languages</span>
+            </div>
+            <svg id="indianChevron" class="w-5 h-5 text-slate-600 transition-transform duration-200 rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="6 9 12 15 18 9"/>
+            </svg>
+          </button>
+
+          <!-- Nested Indian Languages List (Expanded by default) -->
+          <div id="indianLangList" class="pl-5 pb-1">
+            <!-- Hindi -->
+            <button type="button" data-lang="hi" class="lang-row w-full flex items-center justify-between py-3 border-b border-slate-100 active:bg-slate-50 transition">
+              <div class="flex items-center gap-3.5">
+                <span class="w-10 h-10 rounded-xl bg-[#F1F5F9] text-[#334155] font-semibold text-base flex items-center justify-center shrink-0">ह</span>
+                <div class="text-left">
+                  <div class="text-[15px] font-semibold text-[#141B34] leading-tight">हिन्दी</div>
+                  <div class="text-[12.5px] text-slate-500 mt-0.5">Hindi</div>
+                </div>
+              </div>
+              <span class="lang-check hidden w-6 h-6 rounded-full bg-brandYellow text-white flex items-center justify-center shadow-sm">
+                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+              </span>
+            </button>
+
+            <!-- Kannada -->
+            <button type="button" data-lang="kn" class="lang-row w-full flex items-center justify-between py-3 border-b border-slate-100 active:bg-slate-50 transition">
+              <div class="flex items-center gap-3.5">
+                <span class="w-10 h-10 rounded-xl bg-[#F1F5F9] text-[#334155] font-semibold text-base flex items-center justify-center shrink-0">ಕ</span>
+                <div class="text-left">
+                  <div class="text-[15px] font-semibold text-[#141B34] leading-tight">ಕನ್ನಡ</div>
+                  <div class="text-[12.5px] text-slate-500 mt-0.5">Kannada</div>
+                </div>
+              </div>
+              <span class="lang-check hidden w-6 h-6 rounded-full bg-brandYellow text-white flex items-center justify-center shadow-sm">
+                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+              </span>
+            </button>
+
+            <!-- Tamil -->
+            <button type="button" data-lang="ta" class="lang-row w-full flex items-center justify-between py-3 border-b border-slate-100 active:bg-slate-50 transition">
+              <div class="flex items-center gap-3.5">
+                <span class="w-10 h-10 rounded-xl bg-[#F1F5F9] text-[#334155] font-semibold text-base flex items-center justify-center shrink-0">த</span>
+                <div class="text-left">
+                  <div class="text-[15px] font-semibold text-[#141B34] leading-tight">தமிழ்</div>
+                  <div class="text-[12.5px] text-slate-500 mt-0.5">Tamil</div>
+                </div>
+              </div>
+              <span class="lang-check hidden w-6 h-6 rounded-full bg-brandYellow text-white flex items-center justify-center shadow-sm">
+                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+              </span>
+            </button>
+
+            <!-- Marathi -->
+            <button type="button" data-lang="mr" class="lang-row w-full flex items-center justify-between py-3 border-b border-slate-100 active:bg-slate-50 transition">
+              <div class="flex items-center gap-3.5">
+                <span class="w-10 h-10 rounded-xl bg-[#F1F5F9] text-[#334155] font-semibold text-base flex items-center justify-center shrink-0">म</span>
+                <div class="text-left">
+                  <div class="text-[15px] font-semibold text-[#141B34] leading-tight">मराठी</div>
+                  <div class="text-[12.5px] text-slate-500 mt-0.5">Marathi</div>
+                </div>
+              </div>
+              <span class="lang-check hidden w-6 h-6 rounded-full bg-brandYellow text-white flex items-center justify-center shadow-sm">
+                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+              </span>
+            </button>
+
+            <!-- Gujarati -->
+            <button type="button" data-lang="gu" class="lang-row w-full flex items-center justify-between py-3 border-b border-slate-100 active:bg-slate-50 transition">
+              <div class="flex items-center gap-3.5">
+                <span class="w-10 h-10 rounded-xl bg-[#F1F5F9] text-[#334155] font-semibold text-sm flex items-center justify-center shrink-0">ગુ</span>
+                <div class="text-left">
+                  <div class="text-[15px] font-semibold text-[#141B34] leading-tight">ગુજરાતી</div>
+                  <div class="text-[12.5px] text-slate-500 mt-0.5">Gujarati</div>
+                </div>
+              </div>
+              <span class="lang-check hidden w-6 h-6 rounded-full bg-brandYellow text-white flex items-center justify-center shadow-sm">
+                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+              </span>
+            </button>
+
+            <!-- Bengali -->
+            <button type="button" data-lang="bn" class="lang-row w-full flex items-center justify-between py-3 active:bg-slate-50 transition">
+              <div class="flex items-center gap-3.5">
+                <span class="w-10 h-10 rounded-xl bg-[#F1F5F9] text-[#334155] font-semibold text-base flex items-center justify-center shrink-0">ब</span>
+                <div class="text-left">
+                  <div class="text-[15px] font-semibold text-[#141B34] leading-tight">বাংলা</div>
+                  <div class="text-[12.5px] text-slate-500 mt-0.5">Bengali</div>
+                </div>
+              </div>
+              <span class="lang-check hidden w-6 h-6 rounded-full bg-brandYellow text-white flex items-center justify-center shadow-sm">
+                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+              </span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Row 3: Bahasa Indonesia -->
+        <button type="button" data-lang="id" class="lang-row w-full flex items-center justify-between py-4 active:bg-slate-50 transition">
+          <div class="flex items-center gap-3.5">
+            <!-- Indonesia Flag SVG -->
+            <span class="w-9 h-6 rounded-[4px] overflow-hidden shadow-sm border border-slate-200 shrink-0">
+              <svg viewBox="0 0 36 24" class="w-full h-full">
+                <rect width="36" height="12" y="0" fill="#CE1126"/>
+                <rect width="36" height="12" y="12" fill="#FFFFFF"/>
+              </svg>
+            </span>
+            <div class="text-left">
+              <div class="text-[15px] font-semibold text-[#141B34] leading-tight">bahasa Indonesia</div>
+              <div class="text-[12.5px] text-slate-500 mt-0.5">Indonesian</div>
+            </div>
+          </div>
+          <span class="lang-check hidden w-6 h-6 rounded-full bg-brandYellow text-white flex items-center justify-center shadow-sm">
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+          </span>
+        </button>
+      </div>
+
+      <!-- Sticky Bottom Yellow Continue Button -->
+      <div class="px-5 pt-2 pb-5 bg-white border-t border-slate-100 shrink-0">
+        <button id="btnContinueLang" type="button" class="w-full py-3.5 rounded-2xl bg-brandYellow hover:brightness-95 active:scale-[0.98] text-black font-extrabold text-[15.5px] shadow-md transition">
+          Continue in English
+        </button>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- SCREEN 2: MAIN CAMERA INTERFACE (PURE BLACK, ZERO ADS)    -->
+    <!-- ========================================================= -->
+    <!-- 2A. TOP TOOLBAR (6 CRISP WHITE OUTLINE ICONS) -->
+    <header class="relative z-20 bg-black px-2 pt-3 pb-2.5 flex items-center justify-around shrink-0">
+      <!-- 1. Ratio / Grid Toggle -->
+      <button id="btnRatioGrid" type="button" title="Aspect Ratio &amp; Grid" class="relative p-2.5 rounded-full hover:bg-white/10 active:scale-90 transition text-white flex items-center justify-center">
+        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="9"/>
+          <line x1="14.31" y1="8" x2="20.05" y2="17.94"/>
+          <line x1="9.69" y1="8" x2="21.17" y2="8"/>
+          <line x1="7.38" y1="12" x2="13.12" y2="2.06"/>
+          <line x1="9.69" y1="16" x2="3.95" y2="6.06"/>
+          <line x1="14.31" y1="16" x2="2.83" y2="16"/>
+          <line x1="16.62" y1="12" x2="10.88" y2="21.94"/>
+        </svg>
+        <span id="ratioBadge" class="absolute -bottom-0.5 text-[8px] font-bold text-brandYellow tracking-tighter">3:4</span>
+      </button>
+
+      <!-- 2. Flash Toggle (Off / On / Auto) -->
+      <button id="btnFlash" type="button" title="Flash" class="relative p-2.5 rounded-full hover:bg-white/10 active:scale-90 transition text-white flex items-center justify-center">
+        <svg id="iconFlashOff" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/>
+          <line x1="2" y1="2" x2="22" y2="22"/>
+        </svg>
+        <svg id="iconFlashOn" class="w-5 h-5 hidden text-brandYellow" viewBox="0 0 24 24" fill="currentColor">
+          <path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/>
+        </svg>
+        <span id="flashAutoTag" class="hidden absolute -bottom-0.5 text-[8px] font-extrabold text-brandYellow">A</span>
+      </button>
+
+      <!-- 3. Quick Note Icon (Document with +) -->
+      <button id="btnQuickNote" type="button" title="Quick Note" class="p-2.5 rounded-full hover:bg-white/10 active:scale-90 transition text-white flex items-center justify-center">
+        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h7"/>
+          <polyline points="14 2 14 8 20 8"/>
+          <line x1="8" y1="13" x2="12" y2="13"/>
+          <line x1="8" y1="17" x2="11" y2="17"/>
+          <line x1="18" y1="14" x2="18" y2="20"/>
+          <line x1="15" y1="17" x2="21" y2="17"/>
+        </svg>
+      </button>
+
+      <!-- 4. Import Photo / Gallery Icon -->
+      <button id="btnTopGallery" type="button" title="Import Photo from Gallery" class="p-2.5 rounded-full hover:bg-white/10 active:scale-90 transition text-white flex items-center justify-center">
+        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="3" width="18" height="18" rx="3"/>
+          <circle cx="9" cy="9" r="2"/>
+          <path d="m21 15-4.5-4.5a1.5 1.5 0 0 0-2.1 0L6 19"/>
+        </svg>
+      </button>
+
+      <!-- 5. Switch Camera (Front / Rear) -->
+      <button id="btnFlipCamera" type="button" title="Switch Camera" class="p-2.5 rounded-full hover:bg-white/10 active:scale-90 transition text-white flex items-center justify-center">
+        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/>
+          <path d="M3 3v5h5"/>
+          <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/>
+          <path d="M16 16h5v5"/>
+        </svg>
+      </button>
+
+      <!-- 6. Settings Gear -->
+      <button id="btnSettings" type="button" title="Settings" class="p-2.5 rounded-full hover:bg-white/10 active:scale-90 transition text-white flex items-center justify-center">
+        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="3"/>
+          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+        </svg>
+      </button>
+    </header>
+
+    <!-- 2B. CENTER LIVE VIEWFINDER -->
+    <main class="relative flex-1 w-full bg-black flex items-center justify-center overflow-hidden">
+      <div id="viewfinderFrame" class="relative w-full h-full bg-black overflow-hidden flex items-center justify-center">
+
+        <!-- Live Video Stream -->
+        <video id="cameraVideo" autoplay playsinline muted class="w-full h-full object-cover transition-transform duration-200 origin-center"></video>
+
+        <!-- Recording Timer Pill (Visible in Video Mode while recording) -->
+        <div id="recTimerPill" class="hidden absolute top-3 left-1/2 -translate-x-1/2 z-20 px-3 py-1 rounded-full bg-red-600/90 text-white text-xs font-bold flex items-center gap-1.5 shadow-lg">
+          <span class="w-2 h-2 rounded-full bg-white animate-pulse"></span>
+          <span id="recTimerText" class="tabular-nums">00:00</span>
+        </div>
+
+        <!-- Tap-to-Focus Visual Ring -->
+        <div id="focusRing" class="pointer-events-none hidden absolute z-20 w-14 h-14 rounded-full border-2 border-brandYellow shadow-[0_0_10px_rgba(255,200,0,0.45)]"></div>
+
+        <!-- 3x3 Rule-of-Thirds Grid Overlay -->
+        <div id="gridOverlay" class="pointer-events-none hidden absolute inset-0 z-10 grid grid-cols-3 grid-rows-3">
+          <div class="border-r border-b border-white/25"></div>
+          <div class="border-r border-b border-white/25"></div>
+          <div class="border-b border-white/25"></div>
+          <div class="border-r border-b border-white/25"></div>
+          <div class="border-r border-b border-white/25"></div>
+          <div class="border-b border-white/25"></div>
+          <div class="border-r border-white/25"></div>
+          <div class="border-r border-white/25"></div>
+          <div></div>
+        </div>
+
+        <!-- Graceful WebView / Permission Fallback UI -->
+        <div id="cameraFallback" class="hidden absolute inset-0 z-10 bg-gradient-to-b from-[#10131a] via-black to-black flex flex-col items-center justify-center p-6 text-center">
+          <div class="w-16 h-16 rounded-2xl bg-brandYellow/15 border border-brandYellow/30 flex items-center justify-center mb-3.5">
+            <svg class="w-8 h-8 text-brandYellow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/>
+              <circle cx="12" cy="13" r="3"/>
+            </svg>
+          </div>
+          <h2 class="text-sm font-bold text-white mb-1" data-i18n="cameraUnavailable">Camera Preview Unavailable</h2>
+          <p id="fallbackReason" class="text-xs text-slate-400 max-w-[270px] mb-5 leading-relaxed">
+            Allow camera access or use Native Camera / Gallery Import to stamp photos with custom GPS &amp; Date.
+          </p>
+          <div class="flex flex-col gap-2.5 w-full max-w-[240px]">
+            <button id="btnRetryCamera" type="button" class="w-full py-2.5 px-4 rounded-xl bg-brandYellow text-black font-extrabold text-xs active:scale-95 transition" data-i18n="retryCamera">
+              Retry Live Camera
+            </button>
+            <button id="btnNativeCameraFallback" type="button" class="w-full py-2.5 px-4 rounded-xl bg-white/10 text-white font-semibold text-xs border border-white/15 active:scale-95 transition" data-i18n="openNativeCamera">
+              Open Native Camera
+            </button>
+            <button id="btnGalleryFallback" type="button" class="w-full py-2.5 px-4 rounded-xl bg-white/5 text-slate-200 font-semibold text-xs border border-white/10 active:scale-95 transition" data-i18n="importGallery">
+              Import from Gallery
+            </button>
+          </div>
+        </div>
+
+        <!-- AUTHENTIC FLOATING GPS MAP STAMP OVERLAY (Tap to Edit Address) -->
+        <div id="liveStampWrapper" class="absolute left-2.5 right-2.5 bottom-7 z-20 cursor-pointer select-none">
+          <!-- Top-Right Mini Brand Badge Resting Right Above Card -->
+          <div id="liveBrandRow" class="flex justify-end mb-0.5 pr-0.5">
+            <span class="inline-flex items-center gap-1 px-1.5 py-[2px] rounded-t-md rounded-b-[2px] bg-black/65 border border-white/10 text-[9px] font-semibold text-white/95 tracking-tight">
+              <span class="w-2.5 h-2.5 rounded-[2px] bg-emerald-500/90 flex items-center justify-center shrink-0">
+                <svg class="w-2 h-2 text-white" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7z"/></svg>
+              </span>
+              <span id="liveBrandText">GPS Map Camera</span>
+            </span>
+          </div>
+
+          <!-- Main Dark Translucent Rounded Stamp Card -->
+          <div id="liveStampCard" class="rounded-lg px-2.5 py-2 flex items-stretch gap-2.5 border border-white/10 shadow-xl" style="background: rgba(0, 0, 0, 0.58);">
+            <!-- Optional Square Mini-Map on Left -->
+            <div id="liveMapWrap" class="hidden w-[72px] h-[72px] sm:w-[78px] sm:h-[78px] shrink-0 rounded-md overflow-hidden border border-white/20 bg-slate-800 self-center">
+              <canvas id="liveMiniMapCanvas" width="220" height="220" class="w-full h-full block object-cover"></canvas>
+            </div>
+
+            <!-- Stamp Text Block -->
+            <div class="flex-1 min-w-0 flex flex-col justify-center">
+              <div id="liveHeaderText" class="text-[13.5px] sm:text-[14px] font-bold text-white leading-tight truncate">
+                Lucknow, Uttar Pradesh, India 🇮🇳
+              </div>
+              <div id="liveAddressText" class="text-[10px] text-white/95 leading-snug line-clamp-2 mt-0.5">
+                Hazratganj, Mahatma Gandhi Marg, Lucknow, Uttar Pradesh 226001, India
+              </div>
+              <div id="liveCoordsText" class="text-[10px] text-slate-200/90 mt-0.5 tabular-nums">
+                Lat 26.846700° Long 80.946200°
+              </div>
+              <div id="liveDateTimeText" class="text-[10px] text-slate-200/90 tabular-nums">
+                Wednesday, 02/12/2026 01:01 PM GMT +05:30
+              </div>
+              <div id="liveNoteText" class="text-[10px] text-slate-200/90 truncate">
+                Note : Captured by GPS Map Camera
+              </div>
+              <div id="liveProExtraText" class="hidden text-[9.5px] text-brandYellow/95 font-medium truncate mt-0.5">
+                Alt 123 m • Acc ±8 m • N 14°
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ZOOM SELECTOR OVERLAY (1x Yellow Active Circle / 2x) -->
+        <div id="zoomPill" class="absolute bottom-1.5 left-1/2 -translate-x-1/2 z-20 flex items-center gap-1.5 px-1.5 py-0.5 rounded-full bg-black/55 backdrop-blur-sm border border-white/10">
+          <button type="button" data-zoom="1" class="zoom-btn w-7 h-7 rounded-full bg-brandYellow text-black font-extrabold text-[11px] flex items-center justify-center transition">1x</button>
+          <button type="button" data-zoom="2" class="zoom-btn w-7 h-7 rounded-full text-white/90 font-bold text-[11px] flex items-center justify-center transition">2x</button>
+        </div>
+
+        <!-- Shutter Flash Effect -->
+        <div id="shutterFlashEl" class="pointer-events-none absolute inset-0 bg-white opacity-0 z-30"></div>
+      </div>
+    </main>
+
+    <!-- 2C. BOTTOM CONTROL DECK (PURE BLACK, ZERO ADS) -->
+    <footer class="relative z-20 bg-black px-3 pt-2.5 pb-4 shrink-0">
+      <!-- Mode Switcher Row -->
+      <div class="flex items-center justify-center gap-2 mb-3.5 text-[11px] font-bold tracking-wide">
+        <button type="button" data-mode="share" class="mode-btn px-2.5 py-1 rounded-md text-white/90 hover:text-white transition" data-i18n="modeShare">SHARE PHOTO</button>
+        <button type="button" data-mode="photo" class="mode-btn px-3 py-1 rounded-md bg-brandYellow text-black font-extrabold transition" data-i18n="modePhoto">PHOTO</button>
+        <button type="button" data-mode="video" class="mode-btn px-2.5 py-1 rounded-md text-white/90 hover:text-white transition" data-i18n="modeVideo">VIDEO</button>
+        <button type="button" data-mode="reports" class="mode-btn px-2.5 py-1 rounded-md text-white/90 hover:text-white transition" data-i18n="modeReports">REPORTS</button>
+      </div>
+
+      <!-- Main 5-Button Action Bar -->
+      <div class="grid grid-cols-5 items-center gap-1">
+        <!-- 1. Preview -->
+        <button id="btnPreview" type="button" class="flex flex-col items-center justify-center gap-1 active:scale-90 transition">
+          <div id="previewThumbCircle" class="w-10 h-10 rounded-full border border-white/75 overflow-hidden flex items-center justify-center bg-white/5">
+            <svg class="w-5 h-5 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="5" width="18" height="14" rx="2"/>
+              <circle cx="8.5" cy="10" r="1.5"/>
+              <path d="m21 15-4.5-4.5L9 19"/>
+            </svg>
+          </div>
+          <span class="text-[11px] font-semibold text-white truncate max-w-full" data-i18n="navPreview">Preview</span>
+        </button>
+
+        <!-- 2. Edit Address -->
+        <button id="btnEditAddress" type="button" class="flex flex-col items-center justify-center gap-1 active:scale-90 transition">
+          <div class="w-10 h-10 flex items-center justify-center">
+            <svg class="w-6 h-6 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/>
+              <circle cx="12" cy="10" r="3"/>
+            </svg>
+          </div>
+          <span class="text-[11px] font-semibold text-white truncate max-w-full" data-i18n="navEditAddress">Edit Address</span>
+        </button>
+
+        <!-- 3. Large Yellow Shutter Button -->
+        <div class="flex items-center justify-center">
+          <button id="btnShutter" type="button" aria-label="Capture" class="w-[68px] h-[68px] rounded-full border-[3.5px] border-white p-[4px] flex items-center justify-center active:scale-90 transition-transform shadow-lg">
+            <span id="shutterInner" class="w-full h-full rounded-full bg-brandYellow transition-all duration-150"></span>
+          </button>
+        </div>
+
+        <!-- 4. Storage -->
+        <button id="btnStorage" type="button" class="flex flex-col items-center justify-center gap-1 active:scale-90 transition">
+          <div class="w-10 h-10 flex items-center justify-center relative">
+            <svg class="w-6 h-6 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M4 20h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.93a2 2 0 0 1-1.66-.9l-.82-1.2A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13c0 1.1.9 2 2 2Z"/>
+            </svg>
+          </div>
+          <span class="text-[11px] font-semibold text-white truncate max-w-full" data-i18n="navStorage">Storage</span>
+        </button>
+
+        <!-- 5. Templates -->
+        <button id="btnTemplates" type="button" class="flex flex-col items-center justify-center gap-1 active:scale-90 transition">
+          <div class="w-10 h-10 flex items-center justify-center relative">
+            <svg class="w-6 h-6 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="3" width="7" height="7" rx="1.5"/>
+              <rect x="14" y="3" width="7" height="7" rx="1.5"/>
+              <rect x="3" y="14" width="7" height="7" rx="1.5"/>
+              <rect x="14" y="14" width="7" height="7" rx="1.5"/>
+            </svg>
+            <span class="absolute top-0.5 right-0.5 w-4 h-4 rounded-full bg-red-500 text-white text-[9px] font-extrabold flex items-center justify-center">1</span>
+          </div>
+          <span class="text-[11px] font-semibold text-white truncate max-w-full" data-i18n="navTemplates">Templates</span>
+        </button>
+      </div>
+
+      <!-- Hidden File Inputs -->
+      <input id="inputGallery" type="file" accept="image/*" class="hidden" />
+      <input id="inputNativeCamera" type="file" accept="image/*" capture="environment" class="hidden" />
+    </footer>
+
+    <!-- ========================================================= -->
+    <!-- MODAL 1: FULL PREVIEW & POST-CAPTURE STAMP RE-EDITOR      -->
+    <!-- ========================================================= -->
+    <section id="previewModal" class="hidden absolute inset-0 z-30 bg-black flex flex-col">
+      <div class="flex items-center justify-between px-3 py-3 bg-darkSurface border-b border-white/10 shrink-0">
+        <button id="btnClosePreview" type="button" class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/10 text-xs font-bold text-white active:scale-95 transition">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m15 18-6-6 6-6"/></svg>
+          <span data-i18n="back">Back</span>
+        </button>
+        <div class="text-center">
+          <div class="text-xs font-bold text-white" data-i18n="stampedPhoto">Stamped Photo</div>
+          <div id="previewDims" class="text-[10px] text-slate-400 tabular-nums">HD JPG</div>
+        </div>
+        <button id="btnDeletePreview" type="button" title="Delete Photo" class="p-2 rounded-xl bg-red-500/15 text-red-400 active:scale-95 transition">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+        </button>
+      </div>
+
+      <div class="relative flex-1 bg-black flex items-center justify-center p-3 overflow-hidden">
+        <img id="previewImage" alt="Stamped GPS Photo" class="max-w-full max-h-full object-contain rounded-xl border border-white/10 shadow-2xl" />
+        <div id="previewLoader" class="hidden absolute inset-0 bg-black/60 flex flex-col items-center justify-center gap-2">
+          <div class="w-8 h-8 rounded-full border-2 border-brandYellow border-t-transparent animate-spin"></div>
+          <span class="text-xs font-semibold text-brandYellow">Rendering HD Stamp...</span>
+        </div>
+      </div>
+
+      <div class="bg-darkSurface border-t border-white/10 p-3 shrink-0 grid grid-cols-3 gap-2">
+        <button id="btnEditStampFromPreview" type="button" class="py-2.5 px-2 rounded-xl bg-white/10 border border-white/15 text-white font-bold text-xs flex items-center justify-center gap-1.5 active:scale-95 transition">
+          <svg class="w-3.5 h-3.5 text-brandYellow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 1 1 3 3L7 19l-4 1 1-4Z"/></svg>
+          <span data-i18n="editStamp">Edit Stamp</span>
+        </button>
+        <button id="btnSharePreview" type="button" class="py-2.5 px-2 rounded-xl bg-white/10 border border-white/15 text-white font-bold text-xs flex items-center justify-center gap-1.5 active:scale-95 transition">
+          <svg class="w-3.5 h-3.5 text-sky-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
+          <span data-i18n="share">Share</span>
+        </button>
+        <button id="btnSavePreview" type="button" class="py-2.5 px-2 rounded-xl bg-brandYellow text-black font-extrabold text-xs flex items-center justify-center gap-1.5 active:scale-95 transition">
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          <span data-i18n="saveJpg">Save JPG</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- MODAL 2: EDIT ADDRESS, LOCATION & DATE/TIME SHEET         -->
+    <!-- ========================================================= -->
+    <div id="sheetBackdrop" class="hidden absolute inset-0 z-40 bg-black/75 backdrop-blur-[2px] sheet-backdrop opacity-0"></div>
+
+    <section id="editAddressSheet" class="hidden absolute inset-x-0 bottom-0 z-50 max-h-[90%] bg-darkSurface rounded-t-3xl border-t border-white/15 shadow-2xl flex flex-col sheet-panel translate-y-full">
+      <div class="w-full flex justify-center pt-2.5 pb-1 shrink-0"><div class="w-10 h-1 rounded-full bg-white/20"></div></div>
+
+      <!-- Header -->
+      <div class="px-4 pb-3 border-b border-white/10 shrink-0">
+        <div class="flex items-center justify-between mb-3">
+          <h2 class="text-sm font-extrabold text-white" data-i18n="editAddressTitle">Edit Address &amp; Date/Time</h2>
+          <button id="btnCloseEditAddress" type="button" class="text-xs font-bold text-slate-400 hover:text-white px-2 py-1">✕</button>
+        </div>
+
+        <!-- Auto vs Manual Segmented Switch -->
+        <div class="grid grid-cols-2 p-1 rounded-xl bg-black border border-white/10">
+          <button id="btnModeAuto" type="button" class="py-2 rounded-lg text-xs font-bold transition" data-i18n="modeAuto">Auto (Live GPS &amp; Clock)</button>
+          <button id="btnModeManual" type="button" class="py-2 rounded-lg text-xs font-bold transition" data-i18n="modeManual">Manual (Custom Edit)</button>
+        </div>
+      </div>
+
+      <!-- Scrollable Editor Form -->
+      <div class="flex-1 overflow-y-auto no-scrollbar p-4 space-y-4">
+        <!-- Location Fetch & Search -->
+        <div class="space-y-2.5">
+          <button id="btnFetchGps" type="button" class="w-full py-2.5 rounded-xl bg-emerald-500/15 border border-emerald-500/35 text-emerald-300 text-xs font-bold flex items-center justify-center gap-2 active:scale-[0.98] transition">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>
+            <span id="fetchGpsLabel" data-i18n="fetchCurrentGps">Fetch Current GPS</span>
+          </button>
+
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-300 mb-1" data-i18n="searchPlace">Search Place</label>
+            <div class="flex gap-2">
+              <input id="inputSearchPlace" type="text" placeholder="City, landmark, street..." class="flex-1 bg-black border border-white/15 focus:border-brandYellow rounded-xl px-3 py-2 text-xs text-white placeholder-slate-500 outline-none" />
+              <button id="btnSearchPlace" type="button" class="px-3.5 rounded-xl bg-white/10 text-xs font-bold text-white border border-white/10 active:scale-95 transition" data-i18n="search">Search</button>
+            </div>
+            <div id="searchResultsBox" class="hidden mt-1.5 rounded-xl bg-black border border-white/15 divide-y divide-white/10 max-h-44 overflow-y-auto"></div>
+          </div>
+        </div>
+
+        <!-- Editable Location Fields -->
+        <div class="space-y-2.5 pt-1 border-t border-white/10">
+          <div class="grid grid-cols-4 gap-2">
+            <div class="col-span-3">
+              <label class="block text-[11px] font-semibold text-slate-300 mb-1" data-i18n="headerLabel">City, State, Country</label>
+              <input id="inputHeader" type="text" class="w-full bg-black border border-white/15 focus:border-brandYellow rounded-xl px-3 py-2 text-xs text-white outline-none" />
+            </div>
+            <div class="col-span-1">
+              <label class="block text-[11px] font-semibold text-slate-300 mb-1" data-i18n="flagLabel">Flag</label>
+              <select id="selectFlag" class="w-full bg-black border border-white/15 focus:border-brandYellow rounded-xl px-2 py-2 text-xs text-white outline-none">
+                <option value="🇮🇳">🇮🇳 IN</option>
+                <option value="🇺🇸">🇺🇸 US</option>
+                <option value="🇮🇩">🇮🇩 ID</option>
+                <option value="🇬🇧">🇬🇧 UK</option>
+                <option value="🇦🇪">🇦🇪 AE</option>
+                <option value="🇨🇦">🇨🇦 CA</option>
+                <option value="🇦🇺">🇦🇺 AU</option>
+                <option value="">None</option>
+              </select>
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-300 mb-1" data-i18n="fullAddressLabel">Full Address</label>
+            <textarea id="inputAddress" rows="2" class="w-full bg-black border border-white/15 focus:border-brandYellow rounded-xl px-3 py-2 text-xs text-white outline-none resize-none"></textarea>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-300 mb-1" data-i18n="latitudeLabel">Latitude</label>
+              <input id="inputLat" type="number" step="0.000001" class="w-full bg-black border border-white/15 focus:border-brandYellow rounded-xl px-3 py-2 text-xs text-white tabular-nums outline-none" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-300 mb-1" data-i18n="longitudeLabel">Longitude</label>
+              <input id="inputLng" type="number" step="0.000001" class="w-full bg-black border border-white/15 focus:border-brandYellow rounded-xl px-3 py-2 text-xs text-white tabular-nums outline-none" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Date & Time Section -->
+        <div class="space-y-2.5 pt-2 border-t border-white/10">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold text-white" data-i18n="liveClockLabel">Live Clock</span>
+            <label class="relative inline-flex items-center cursor-pointer">
+              <input id="chkLiveClock" type="checkbox" class="sr-only peer" />
+              <div class="w-10 h-5 bg-slate-700 rounded-full peer peer-checked:bg-brandYellow after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:after:translate-x-5"></div>
+            </label>
+          </div>
+
+          <div id="customTimeBox" class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-300 mb-1" data-i18n="customDateLabel">Custom Date</label>
+              <input id="inputCustomDate" type="date" class="w-full bg-black border border-white/15 focus:border-brandYellow rounded-xl px-3 py-2 text-xs text-white outline-none" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-300 mb-1" data-i18n="customTimeLabel">Custom Time</label>
+              <input id="inputCustomTime" type="time" class="w-full bg-black border border-white/15 focus:border-brandYellow rounded-xl px-3 py-2 text-xs text-white outline-none" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-300 mb-1" data-i18n="timezoneLabel">Timezone</label>
+              <input id="inputTimezone" type="text" placeholder="GMT +05:30" class="w-full bg-black border border-white/15 focus:border-brandYellow rounded-xl px-3 py-2 text-xs text-white outline-none" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-300 mb-1" data-i18n="dateFormatLabel">Date Format</label>
+              <select id="selectDateFormat" class="w-full bg-black border border-white/15 focus:border-brandYellow rounded-xl px-2.5 py-2 text-xs text-white outline-none">
+                <option value="DD/MM/YYYY">DD/MM/YYYY</option>
+                <option value="MM/DD/YYYY">MM/DD/YYYY</option>
+                <option value="YYYY-MM-DD">YYYY-MM-DD</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <!-- Custom Note -->
+        <div class="pt-2 border-t border-white/10">
+          <label class="block text-[11px] font-semibold text-slate-300 mb-1" data-i18n="customNoteLabel">Custom Note</label>
+          <input id="inputCustomNote" type="text" placeholder="Captured by GPS Map Camera" class="w-full bg-black border border-white/15 focus:border-brandYellow rounded-xl px-3 py-2 text-xs text-white outline-none" />
+        </div>
+      </div>
+
+      <!-- Sticky Apply Yellow Button -->
+      <div class="p-4 bg-darkSurface border-t border-white/10 shrink-0">
+        <button id="btnApplyAddress" type="button" class="w-full py-3 rounded-xl bg-brandYellow text-black font-extrabold text-sm active:scale-[0.98] transition" data-i18n="applyChanges">
+          Apply Changes
+        </button>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- MODAL 3: TEMPLATES SHEET                                  -->
+    <!-- ========================================================= -->
+    <section id="templatesSheet" class="hidden absolute inset-x-0 bottom-0 z-50 max-h-[82%] bg-darkSurface rounded-t-3xl border-t border-white/15 shadow-2xl flex flex-col sheet-panel translate-y-full">
+      <div class="w-full flex justify-center pt-2.5 pb-1 shrink-0"><div class="w-10 h-1 rounded-full bg-white/20"></div></div>
+      <div class="px-4 pb-3 border-b border-white/10 flex items-center justify-between shrink-0">
+        <h2 class="text-sm font-extrabold text-white" data-i18n="templatesTitle">Stamp Templates</h2>
+        <button id="btnCloseTemplates" type="button" class="px-3 py-1 rounded-lg bg-brandYellow text-black text-xs font-extrabold">Done</button>
+      </div>
+
+      <div class="flex-1 overflow-y-auto no-scrollbar p-4 space-y-4">
+        <!-- 4 Template Preset Cards -->
+        <div class="grid grid-cols-2 gap-2.5">
+          <button type="button" data-tpl="classic" class="tpl-card p-3 rounded-xl bg-darkCard border border-white/10 text-left transition">
+            <div class="text-xs font-extrabold text-white">Classic Original</div>
+            <div class="text-[10px] text-slate-400 mt-0.5">Clean dark card, address, coords &amp; note</div>
+          </button>
+          <button type="button" data-tpl="classic_map" class="tpl-card p-3 rounded-xl bg-darkCard border border-white/10 text-left transition">
+            <div class="text-xs font-extrabold text-white">Classic + Mini Map</div>
+            <div class="text-[10px] text-slate-400 mt-0.5">Includes square live map with red pin</div>
+          </button>
+          <button type="button" data-tpl="minimal" class="tpl-card p-3 rounded-xl bg-darkCard border border-white/10 text-left transition">
+            <div class="text-xs font-extrabold text-white">Minimal Clean</div>
+            <div class="text-[10px] text-slate-400 mt-0.5">City, date &amp; time only — ultra sleek</div>
+          </button>
+          <button type="button" data-tpl="pro" class="tpl-card p-3 rounded-xl bg-darkCard border border-white/10 text-left transition">
+            <div class="text-xs font-extrabold text-white">Pro Detailed</div>
+            <div class="text-[10px] text-slate-400 mt-0.5">Map + Altitude, Accuracy &amp; Compass</div>
+          </button>
+        </div>
+
+        <!-- Fine-grain Field Checkboxes -->
+        <div class="p-3.5 rounded-2xl bg-darkCard border border-white/10 space-y-2.5">
+          <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Customize Stamp Fields</div>
+          <label class="flex items-center justify-between text-xs font-semibold text-slate-200 cursor-pointer">
+            <span>Mini-Map Thumbnail</span>
+            <input id="chkShowMap" type="checkbox" class="w-4 h-4 accent-brandYellow" />
+          </label>
+          <label class="flex items-center justify-between text-xs font-semibold text-slate-200 cursor-pointer">
+            <span>Country Flag</span>
+            <input id="chkShowFlag" type="checkbox" class="w-4 h-4 accent-brandYellow" />
+          </label>
+          <label class="flex items-center justify-between text-xs font-semibold text-slate-200 cursor-pointer">
+            <span>Latitude &amp; Longitude</span>
+            <input id="chkShowCoords" type="checkbox" class="w-4 h-4 accent-brandYellow" />
+          </label>
+          <label class="flex items-center justify-between text-xs font-semibold text-slate-200 cursor-pointer">
+            <span>Date &amp; Time</span>
+            <input id="chkShowDateTime" type="checkbox" class="w-4 h-4 accent-brandYellow" />
+          </label>
+          <label class="flex items-center justify-between text-xs font-semibold text-slate-200 cursor-pointer">
+            <span>Note Line</span>
+            <input id="chkShowNote" type="checkbox" class="w-4 h-4 accent-brandYellow" />
+          </label>
+          <label class="flex items-center justify-between text-xs font-semibold text-slate-200 cursor-pointer">
+            <span>GPS Map Camera Logo Badge</span>
+            <input id="chkShowBadge" type="checkbox" class="w-4 h-4 accent-brandYellow" />
+          </label>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- MODAL 4: SETTINGS SHEET                                   -->
+    <!-- ========================================================= -->
+    <section id="settingsSheet" class="hidden absolute inset-x-0 bottom-0 z-50 max-h-[82%] bg-darkSurface rounded-t-3xl border-t border-white/15 shadow-2xl flex flex-col sheet-panel translate-y-full">
+      <div class="w-full flex justify-center pt-2.5 pb-1 shrink-0"><div class="w-10 h-1 rounded-full bg-white/20"></div></div>
+      <div class="px-4 pb-3 border-b border-white/10 flex items-center justify-between shrink-0">
+        <h2 class="text-sm font-extrabold text-white" data-i18n="settingsTitle">Settings</h2>
+        <button id="btnCloseSettings" type="button" class="px-3 py-1 rounded-lg bg-brandYellow text-black text-xs font-extrabold">Done</button>
+      </div>
+
+      <div class="flex-1 overflow-y-auto no-scrollbar p-4 space-y-3.5">
+        <!-- Change Language Row -->
+        <button id="btnOpenLangFromSettings" type="button" class="w-full p-3.5 rounded-2xl bg-darkCard border border-white/10 flex items-center justify-between active:bg-white/5 transition">
+          <div class="text-left">
+            <div class="text-xs font-bold text-white" data-i18n="appLanguage">App Language</div>
+            <div id="settingsCurrentLang" class="text-[11px] text-brandYellow mt-0.5">English</div>
+          </div>
+          <svg class="w-4 h-4 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 18 6-6-6-6"/></svg>
+        </button>
+
+        <!-- Stamp Position -->
+        <div class="p-3.5 rounded-2xl bg-darkCard border border-white/10 space-y-2">
+          <div class="text-xs font-bold text-white" data-i18n="stampPosition">Stamp Position</div>
+          <div class="grid grid-cols-2 gap-2">
+            <button type="button" data-pos="bottom" class="pos-btn py-2 rounded-xl text-xs font-bold border transition">Bottom</button>
+            <button type="button" data-pos="top" class="pos-btn py-2 rounded-xl text-xs font-bold border transition">Top</button>
+          </div>
+        </div>
+
+        <!-- Map Style -->
+        <div class="p-3.5 rounded-2xl bg-darkCard border border-white/10 space-y-2">
+          <div class="text-xs font-bold text-white" data-i18n="mapStyle">Mini-Map Style</div>
+          <div class="grid grid-cols-3 gap-2">
+            <button type="button" data-mapstyle="standard" class="mapstyle-btn py-2 rounded-xl text-xs font-bold border transition">Standard</button>
+            <button type="button" data-mapstyle="satellite" class="mapstyle-btn py-2 rounded-xl text-xs font-bold border transition">Satellite</button>
+            <button type="button" data-mapstyle="dark" class="mapstyle-btn py-2 rounded-xl text-xs font-bold border transition">Dark</button>
+          </div>
+        </div>
+
+        <!-- Grid Lines & Watermark Badge -->
+        <div class="p-3.5 rounded-2xl bg-darkCard border border-white/10 space-y-3">
+          <label class="flex items-center justify-between text-xs font-bold text-white cursor-pointer">
+            <span data-i18n="cameraGrid">3×3 Camera Grid Lines</span>
+            <input id="chkGridSetting" type="checkbox" class="w-4 h-4 accent-brandYellow" />
+          </label>
+          <label class="flex items-center justify-between text-xs font-bold text-white cursor-pointer">
+            <span data-i18n="use24Hour">24-Hour Time Format</span>
+            <input id="chk24HrSetting" type="checkbox" class="w-4 h-4 accent-brandYellow" />
+          </label>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- MODAL 5: STORAGE / IN-APP GALLERY (INDEXEDDB)             -->
+    <!-- ========================================================= -->
+    <section id="storageSheet" class="hidden absolute inset-x-0 bottom-0 z-50 max-h-[85%] bg-darkSurface rounded-t-3xl border-t border-white/15 shadow-2xl flex flex-col sheet-panel translate-y-full">
+      <div class="w-full flex justify-center pt-2.5 pb-1 shrink-0"><div class="w-10 h-1 rounded-full bg-white/20"></div></div>
+      <div class="px-4 pb-3 border-b border-white/10 flex items-center justify-between shrink-0">
+        <div>
+          <h2 class="text-sm font-extrabold text-white" data-i18n="storageTitle">Photo Storage</h2>
+          <p id="storageCountText" class="text-[11px] text-slate-400">0 saved photos</p>
+        </div>
+        <button id="btnCloseStorage" type="button" class="px-3 py-1 rounded-lg bg-white/10 text-white text-xs font-bold">Close</button>
+      </div>
+      <div id="storageList" class="flex-1 overflow-y-auto no-scrollbar p-4 space-y-3"></div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- MODAL 6: REPORTS LOG & CSV EXPORT                         -->
+    <!-- ========================================================= -->
+    <section id="reportsSheet" class="hidden absolute inset-x-0 bottom-0 z-50 max-h-[85%] bg-darkSurface rounded-t-3xl border-t border-white/15 shadow-2xl flex flex-col sheet-panel translate-y-full">
+      <div class="w-full flex justify-center pt-2.5 pb-1 shrink-0"><div class="w-10 h-1 rounded-full bg-white/20"></div></div>
+      <div class="px-4 pb-3 border-b border-white/10 flex items-center justify-between shrink-0">
+        <div>
+          <h2 class="text-sm font-extrabold text-white" data-i18n="reportsTitle">GPS Photo Reports</h2>
+          <p class="text-[11px] text-slate-400">Captured locations, coordinates &amp; timestamps</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button id="btnExportCsv" type="button" class="px-3 py-1.5 rounded-lg bg-brandYellow text-black text-xs font-extrabold active:scale-95 transition">CSV</button>
+          <button id="btnCloseReports" type="button" class="px-2.5 py-1.5 rounded-lg bg-white/10 text-white text-xs font-bold">✕</button>
+        </div>
+      </div>
+      <div id="reportsList" class="flex-1 overflow-y-auto no-scrollbar p-4 space-y-2.5"></div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- MODAL 7: QUICK NOTE POPUP                                 -->
+    <!-- ========================================================= -->
+    <div id="quickNoteModal" class="hidden absolute inset-0 z-50 bg-black/75 flex items-center justify-center p-5">
+      <div class="w-full max-w-[330px] rounded-2xl bg-darkSurface border border-white/15 p-4 space-y-3 shadow-2xl">
+        <h3 class="text-sm font-extrabold text-white" data-i18n="quickNoteTitle">Quick Stamp Note</h3>
+        <input id="inputQuickNote" type="text" placeholder="Captured by GPS Map Camera" class="w-full bg-black border border-white/15 focus:border-brandYellow rounded-xl px-3 py-2.5 text-xs text-white outline-none" />
+        <div class="flex justify-end gap-2">
+          <button id="btnCancelQuickNote" type="button" class="px-3.5 py-2 rounded-xl bg-white/10 text-xs font-bold text-slate-200">Cancel</button>
+          <button id="btnSaveQuickNote" type="button" class="px-4 py-2 rounded-xl bg-brandYellow text-black text-xs font-extrabold">Save</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- TOAST NOTIFICATION (No alert/confirm) -->
+    <div id="toastEl" class="pointer-events-none fixed sm:absolute top-14 left-1/2 -translate-x-1/2 z-[70] opacity-0 transition-all duration-200 px-3.5 py-2 rounded-full bg-darkCard/95 border border-white/15 shadow-xl text-xs font-semibold text-white whitespace-nowrap max-w-[90%] truncate">
+      Ready
+    </div>
+
+  </div>
+
+  <!-- Hidden High-Res Export Compositor Canvas -->
+  <canvas id="exportCanvas" class="hidden"></canvas>
+
+  <script>
+    (() => {
+      'use strict';
+
+      /* =======================================================
+         1. I18N TRANSLATIONS (ALL 8 LANGUAGES)
+      ======================================================= */
+      const LANG_META = {
+        en: { name: 'English', continueText: 'Continue in English' },
+        hi: { name: 'हिन्दी (Hindi)', continueText: 'Continue in Hindi' },
+        kn: { name: 'ಕನ್ನಡ (Kannada)', continueText: 'Continue in Kannada' },
+        ta: { name: 'தமிழ் (Tamil)', continueText: 'Continue in Tamil' },
+        mr: { name: 'मराठी (Marathi)', continueText: 'Continue in Marathi' },
+        gu: { name: 'ગુજરાતી (Gujarati)', continueText: 'Continue in Gujarati' },
+        bn: { name: 'বাংলা (Bengali)', continueText: 'Continue in Bengali' },
+        id: { name: 'bahasa Indonesia', continueText: 'Continue in Indonesian' }
+      };
+
+      const I18N = {
+        en: {
+          modeShare: 'SHARE PHOTO', modePhoto: 'PHOTO', modeVideo: 'VIDEO', modeReports: 'REPORTS',
+          navPreview: 'Preview', navEditAddress: 'Edit Address', navStorage: 'Storage', navTemplates: 'Templates',
+          back: 'Back', stampedPhoto: 'Stamped Photo', editStamp: 'Edit Stamp', share: 'Share', saveJpg: 'Save JPG',
+          editAddressTitle: 'Edit Address & Date/Time', modeAuto: 'Auto (Live GPS & Clock)', modeManual: 'Manual (Custom Edit)',
+          fetchCurrentGps: 'Fetch Current GPS', searchPlace: 'Search Place', search: 'Search',
+          headerLabel: 'City, State, Country', flagLabel: 'Flag', fullAddressLabel: 'Full Address',
+          latitudeLabel: 'Latitude', longitudeLabel: 'Longitude', liveClockLabel: 'Live Clock',
+          customDateLabel: 'Custom Date', customTimeLabel: 'Custom Time', timezoneLabel: 'Timezone',
+          dateFormatLabel: 'Date Format', customNoteLabel: 'Custom Note', applyChanges: 'Apply Changes',
+          templatesTitle: 'Stamp Templates', settingsTitle: 'Settings', appLanguage: 'App Language',
+          stampPosition: 'Stamp Position', mapStyle: 'Mini-Map Style', cameraGrid: '3×3 Camera Grid Lines',
+          use24Hour: '24-Hour Time Format', storageTitle: 'Photo Storage', reportsTitle: 'GPS Photo Reports',
+          quickNoteTitle: 'Quick Stamp Note', cameraUnavailable: 'Camera Preview Unavailable',
+          retryCamera: 'Retry Live Camera', openNativeCamera: 'Open Native Camera', importGallery: 'Import from Gallery'
+        },
+        hi: {
+          modeShare: 'शेयर फोटो', modePhoto: 'फोटो', modeVideo: 'वीडियो', modeReports: 'रिपोर्ट्स',
+          navPreview: 'प्रीव्यू', navEditAddress: 'पता बदलें', navStorage: 'स्टोरेज', navTemplates: 'टेम्पलेट्स',
+          back: 'वापस', stampedPhoto: 'स्टैंप फोटो', editStamp: 'स्टैंप एडिट', share: 'शेयर', saveJpg: 'सेव JPG',
+          editAddressTitle: 'पता और तारीख/समय बदलें', modeAuto: 'ऑटो (लाइव GPS)', modeManual: 'मैनुअल (कस्टम)',
+          fetchCurrentGps: 'वर्तमान GPS लोकेशन लें', searchPlace: 'जगह खोजें', search: 'खोजें',
+          headerLabel: 'शहर, राज्य, देश', flagLabel: 'झंडा', fullAddressLabel: 'पूरा पता',
+          latitudeLabel: 'अक्षांश (Lat)', longitudeLabel: 'देशांतर (Long)', liveClockLabel: 'लाइव घड़ी',
+          customDateLabel: 'कस्टम तारीख', customTimeLabel: 'कस्टम समय', timezoneLabel: 'टाइमज़ोन',
+          dateFormatLabel: 'तारीख फॉर्मेट', customNoteLabel: 'कस्टम नोट', applyChanges: 'बदलाव लागू करें',
+          templatesTitle: 'स्टैंप टेम्पलेट्स', settingsTitle: 'सेटिंग्स', appLanguage: 'ऐप की भाषा',
+          stampPosition: 'स्टैंप की स्थिति', mapStyle: 'मिनी-मैप स्टाइल', cameraGrid: '3×3 कैमरा ग्रिड',
+          use24Hour: '24-घंटे का समय', storageTitle: 'फोटो स्टोरेज', reportsTitle: 'GPS फोटो रिपोर्ट्स',
+          quickNoteTitle: 'त्वरित स्टैंप नोट', cameraUnavailable: 'कैमरा प्रीव्यू उपलब्ध नहीं',
+          retryCamera: 'कैमरा फिर से चलाएँ', openNativeCamera: 'नेटिव कैमरा खोलें', importGallery: 'गैलरी से चुनें'
+        },
+        kn: {
+          modeShare: 'ಫೋಟೋ ಹಂಚಿ', modePhoto: 'ಫೋಟೋ', modeVideo: 'ವೀಡಿಯೊ', modeReports: 'ವರದಿಗಳು',
+          navPreview: 'ಪೂರ್ವವೀಕ್ಷಣೆ', navEditAddress: 'ವಿಳಾಸ ತಿದ್ದು', navStorage: 'ಸಂಗ್ರಹಣೆ', navTemplates: 'ಟೆಂಪ್ಲೇಟ್',
+          back: 'ಹಿಂದೆ', stampedPhoto: 'ಸ್ಟ್ಯಾಂಪ್ ಫೋಟೋ', editStamp: 'ಸ್ಟ್ಯಾಂಪ್ ತಿದ್ದು', share: 'ಹಂಚಿ', saveJpg: 'ಉಳಿಸಿ JPG',
+          editAddressTitle: 'ವಿಳಾಸ ಮತ್ತು ದಿನಾಂಕ/ಸಮಯ ತಿದ್ದು', modeAuto: 'ಆಟೋ (ಲೈವ್ GPS)', modeManual: 'ಮ್ಯಾನುಯಲ್',
+          fetchCurrentGps: 'ಪ್ರಸ್ತುತ GPS ಪಡೆಯಿರಿ', searchPlace: 'ಸ್ಥಳ ಹುಡುಕಿ', search: 'ಹುಡುಕಿ',
+          headerLabel: 'ನಗರ, ರಾಜ್ಯ, ದೇಶ', flagLabel: 'ಧ್ವಜ', fullAddressLabel: 'ಪೂರ್ಣ ವಿಳಾಸ',
+          latitudeLabel: 'ಅಕ್ಷಾಂಶ', longitudeLabel: 'ರೇಖಾಂಶ', liveClockLabel: 'ಲೈವ್ ಗಡಿಯಾರ',
+          customDateLabel: 'ದಿನಾಂಕ', customTimeLabel: 'ಸಮಯ', timezoneLabel: 'ಟೈಮ್‌ಝೋನ್',
+          dateFormatLabel: 'ದಿನಾಂಕ ವಿಧಾನ', customNoteLabel: 'ಟಿಪ್ಪಣಿ', applyChanges: 'ಬದಲಾವಣೆ ಅನ್ವಯಿಸಿ',
+          templatesTitle: 'ಸ್ಟ್ಯಾಂಪ್ ಟೆಂಪ್ಲೇಟ್‌ಗಳು', settingsTitle: 'ಸೆಟ್ಟಿಂಗ್‌ಗಳು', appLanguage: 'ಅಪ್ಲಿಕೇಶನ್ ಭಾಷೆ',
+          stampPosition: 'ಸ್ಟ್ಯಾಂಪ್ ಸ್ಥಾನ', mapStyle: 'ನಕ್ಷೆ ಶೈಲಿ', cameraGrid: '3×3 ಗ್ರಿಡ್',
+          use24Hour: '24-ಗಂಟೆ ಸಮಯ', storageTitle: 'ಫೋಟೋ ಸಂಗ್ರಹಣೆ', reportsTitle: 'GPS ವರದಿಗಳು',
+          quickNoteTitle: 'ತ್ವರಿತ ಟಿಪ್ಪಣಿ', cameraUnavailable: 'ಕ್ಯಾಮೆರಾ ಲಭ್ಯವಿಲ್ಲ',
+          retryCamera: 'ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ', openNativeCamera: 'ಕ್ಯಾಮೆರಾ ತೆರೆಯಿರಿ', importGallery: 'ಗ್ಯಾಲರಿಯಿಂದ ಆಯ್ಕೆಮಾಡಿ'
+        },
+        ta: {
+          modeShare: 'பகிர்', modePhoto: 'புகைப்படம்', modeVideo: 'வீடியோ', modeReports: 'அறிக்கைகள்',
+          navPreview: 'முன்னோட்டம்', navEditAddress: 'முகவரி மாற்று', navStorage: 'சேமிப்பு', navTemplates: 'டெம்ப்ளேட்',
+          back: 'பின்', stampedPhoto: 'ஸ்டாம்ப் படம்', editStamp: 'திருத்து', share: 'பகிர்', saveJpg: 'சேமி JPG',
+          editAddressTitle: 'முகவரி & தேதி/நேரம் மாற்று', modeAuto: 'ஆட்டோ (நேரடி GPS)', modeManual: 'கையேடு',
+          fetchCurrentGps: 'தற்போதைய GPS பெறு', searchPlace: 'இடத்தைத் தேடு', search: 'தேடு',
+          headerLabel: 'நகரம், மாநிலம், நாடு', flagLabel: 'கொடி', fullAddressLabel: 'முழு முகவரி',
+          latitudeLabel: 'அட்சரேகை', longitudeLabel: 'தீர்க்கரேகை', liveClockLabel: 'நேரடி கடிகாரம்',
+          customDateLabel: 'தேதி', customTimeLabel: 'நேரம்', timezoneLabel: 'நேர மண்டலம்',
+          dateFormatLabel: 'தேதி வடிவம்', customNoteLabel: 'குறிப்பு', applyChanges: 'மாற்றங்களைச் சேமி',
+          templatesTitle: 'ஸ்டாம்ப் டெம்ப்ளேட்கள்', settingsTitle: 'அமைப்புகள்', appLanguage: 'பயன்பாட்டு மொழி',
+          stampPosition: 'ஸ்டாம்ப் இடம்', mapStyle: 'வரைபட வகை', cameraGrid: '3×3 கட்டம்',
+          use24Hour: '24-மணி நேரம்', storageTitle: 'புகைப்பட சேமிப்பு', reportsTitle: 'GPS அறிக்கைகள்',
+          quickNoteTitle: 'விரைவு குறிப்பு', cameraUnavailable: 'கேமரா கிடைக்கவில்லை',
+          retryCamera: 'மீண்டும் முயற்சி', openNativeCamera: 'கேமரா திற', importGallery: 'கேலரியில் இருந்து எடு'
+        },
+        mr: {
+          modeShare: 'शेअर फोटो', modePhoto: 'फोटो', modeVideo: 'व्हिडिओ', modeReports: 'रिपोर्ट्स',
+          navPreview: 'प्रीव्ह्यू', navEditAddress: 'पत्ता बदला', navStorage: 'स्टोरेज', navTemplates: 'टेम्पलेट्स',
+          back: 'मागे', stampedPhoto: 'स्टॅम्प फोटो', editStamp: 'एडिट स्टॅम्प', share: 'शेअर', saveJpg: 'सेव्ह JPG',
+          editAddressTitle: 'पत्ता आणि तारीख/वेळ बदला', modeAuto: 'ऑटो (लाइव्ह GPS)', modeManual: 'मॅन्युअल',
+          fetchCurrentGps: 'सध्याचे GPS घ्या', searchPlace: 'ठिकाण शोधा', search: 'शोधा',
+          headerLabel: 'शहर, राज्य, देश', flagLabel: 'ध्वज', fullAddressLabel: 'पूर्ण पत्ता',
+          latitudeLabel: 'अक्षांश', longitudeLabel: 'रेखांश', liveClockLabel: 'लाइव्ह घड्याळ',
+          customDateLabel: 'तारीख', customTimeLabel: 'वेळ', timezoneLabel: 'टाइमझोन',
+          dateFormatLabel: 'तारीख स्वरूप', customNoteLabel: 'नोंद (Note)', applyChanges: 'बदल लागू करा',
+          templatesTitle: 'स्टॅम्प टेम्पलेट्स', settingsTitle: 'सेटिंग्ज', appLanguage: 'अॅपची भाषा',
+          stampPosition: 'स्टॅम्प स्थान', mapStyle: 'नकाशा प्रकार', cameraGrid: '3×3 ग्रिड',
+          use24Hour: '24-तास वेळ', storageTitle: 'फोटो स्टोरेज', reportsTitle: 'GPS रिपोर्ट्स',
+          quickNoteTitle: 'झटपट नोंद', cameraUnavailable: 'कॅमेरा उपलब्ध नाही',
+          retryCamera: 'पुन्हा प्रयत्न करा', openNativeCamera: 'कॅमेरा उघडा', importGallery: 'गॅलरीतून निवडा'
+        },
+        gu: {
+          modeShare: 'શેર ફોટો', modePhoto: 'ફોટો', modeVideo: 'વીડિયો', modeReports: 'રિપોર્ટ્સ',
+          navPreview: 'પ્રીવ્યૂ', navEditAddress: 'સરનામું બદલો', navStorage: 'સ્ટોરેજ', navTemplates: 'ટેમ્પલેટ્સ',
+          back: 'પાછા', stampedPhoto: 'સ્ટેમ્પ ફોટો', editStamp: 'એડિટ', share: 'શેર', saveJpg: 'સેવ JPG',
+          editAddressTitle: 'સરનામું અને તારીખ/સમય બદલો', modeAuto: 'ઓટો (લાઇવ GPS)', modeManual: 'મેન્યુઅલ',
+          fetchCurrentGps: 'હાલનું GPS મેળવો', searchPlace: 'સ્થળ શોધો', search: 'શોધો',
+          headerLabel: 'શહેર, રાજ્ય, દેશ', flagLabel: 'ધ્વજ', fullAddressLabel: 'પૂરું સરનામું',
+          latitudeLabel: 'અક્ષાંશ', longitudeLabel: 'રેખાંશ', liveClockLabel: 'લાઇવ ઘડિયાળ',
+          customDateLabel: 'તારીખ', customTimeLabel: 'સમય', timezoneLabel: 'ટાઇમઝોન',
+          dateFormatLabel: 'તારીખ ફોર્મેટ', customNoteLabel: 'નોંધ', applyChanges: 'ફેરફારો લાગુ કરો',
+          templatesTitle: 'સ્ટેમ્પ ટેમ્પલેટ્સ', settingsTitle: 'સેટિંગ્સ', appLanguage: 'એપની ભાષા',
+          stampPosition: 'સ્ટેમ્પ સ્થાન', mapStyle: 'નકશાની શૈલી', cameraGrid: '3×3 ગ્રીડ',
+          use24Hour: '24-કલાક સમય', storageTitle: 'ફોટો સ્ટોરેજ', reportsTitle: 'GPS રિપોર્ટ્સ',
+          quickNoteTitle: 'ઝડપી નોંધ', cameraUnavailable: 'કેમેરા ઉપલબ્ધ નથી',
+          retryCamera: 'ફરી પ્રયાસ કરો', openNativeCamera: 'કેમેરા ખોલો', importGallery: 'ગેલેરીમાંથી પસંદ કરો'
+        },
+        bn: {
+          modeShare: 'শেয়ার ফটো', modePhoto: 'ফটো', modeVideo: 'ভিডিও', modeReports: 'রিপোর্ট',
+          navPreview: 'প্রিভিউ', navEditAddress: 'ঠিকানা বদল', navStorage: 'স্টোরেজ', navTemplates: 'টেমপ্লেট',
+          back: 'পিছনে', stampedPhoto: 'স্ট্যাম্প ফটো', editStamp: 'এডিট', share: 'শেয়ার', saveJpg: 'সেভ JPG',
+          editAddressTitle: 'ঠিকানা ও তারিখ/সময় বদলান', modeAuto: 'অটো (লাইভ GPS)', modeManual: 'ম্যানুয়াল',
+          fetchCurrentGps: 'বর্তমান GPS নিন', searchPlace: 'জায়গা খুঁজুন', search: 'খুঁজুন',
+          headerLabel: 'শহর, রাজ্য, দেশ', flagLabel: 'পতাকা', fullAddressLabel: 'সম্পূর্ণ ঠিকানা',
+          latitudeLabel: 'অক্ষাংশ', longitudeLabel: 'দ্রাঘিমাংশ', liveClockLabel: 'লাইভ ঘড়ি',
+          customDateLabel: 'তারিখ', customTimeLabel: 'সময়', timezoneLabel: 'টাইমজোন',
+          dateFormatLabel: 'তারিখ ফরম্যাট', customNoteLabel: 'নোট', applyChanges: 'পরিবর্তন সেভ করুন',
+          templatesTitle: 'স্ট্যাম্প টেমপ্লেট', settingsTitle: 'সেটিংস', appLanguage: 'অ্যাপের ভাষা',
+          stampPosition: 'স্ট্যাম্প অবস্থান', mapStyle: 'ম্যাপ স্টাইল', cameraGrid: '3×3 গ্রিড',
+          use24Hour: '24-ঘণ্টা সময়', storageTitle: 'ফটো স্টোরেজ', reportsTitle: 'GPS রিপোর্ট',
+          quickNoteTitle: 'দ্রুত নোট', cameraUnavailable: 'ক্যামেরা উপলব্ধ নয়',
+          retryCamera: 'আবার চেষ্টা করুন', openNativeCamera: 'ক্যামেরা খুলুন', importGallery: 'গ্যালারি থেকে নিন'
+        },
+        id: {
+          modeShare: 'BAGI FOTO', modePhoto: 'FOTO', modeVideo: 'VIDEO', modeReports: 'LAPORAN',
+          navPreview: 'Pratinjau', navEditAddress: 'Edit Alamat', navStorage: 'Penyimpanan', navTemplates: 'Templat',
+          back: 'Kembali', stampedPhoto: 'Foto Stempel', editStamp: 'Edit Stempel', share: 'Bagikan', saveJpg: 'Simpan JPG',
+          editAddressTitle: 'Edit Alamat & Tanggal/Waktu', modeAuto: 'Otomatis (GPS)', modeManual: 'Manual (Kustom)',
+          fetchCurrentGps: 'Ambil GPS Saat Ini', searchPlace: 'Cari Lokasi', search: 'Cari',
+          headerLabel: 'Kota, Provinsi, Negara', flagLabel: 'Bendera', fullAddressLabel: 'Alamat Lengkap',
+          latitudeLabel: 'Lintang (Lat)', longitudeLabel: 'Bujur (Long)', liveClockLabel: 'Jam Langsung',
+          customDateLabel: 'Tanggal Kustom', customTimeLabel: 'Waktu Kustom', timezoneLabel: 'Zona Waktu',
+          dateFormatLabel: 'Format Tanggal', customNoteLabel: 'Catatan Kustom', applyChanges: 'Terapkan Perubahan',
+          templatesTitle: 'Templat Stempel', settingsTitle: 'Pengaturan', appLanguage: 'Bahasa Aplikasi',
+          stampPosition: 'Posisi Stempel', mapStyle: 'Gaya Peta Mini', cameraGrid: 'Garis Grid 3×3',
+          use24Hour: 'Format 24 Jam', storageTitle: 'Penyimpanan Foto', reportsTitle: 'Laporan Foto GPS',
+          quickNoteTitle: 'Catatan Cepat', cameraUnavailable: 'Kamera Tidak Tersedia',
+          retryCamera: 'Coba Lagi Kamera', openNativeCamera: 'Buka Kamera Asli', importGallery: 'Impor dari Galeri'
+        }
+      };
+
+      /* =======================================================
+         2. STATE & LOCALSTORAGE PERSISTENCE
+      ======================================================= */
+      const STATE_KEY = 'gps_map_camera_clean_state_v2';
+
+      function pad2(n) { return String(n).padStart(2, '0'); }
+      function getTodayStr() {
+        const d = new Date();
+        return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+      }
+      function getNowTimeStr() {
+        const d = new Date();
+        return `${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
+      }
+
+      const defaultState = {
+        language: 'en',
+        languageChosen: false,
+        mode: 'auto', // 'auto' | 'manual'
+        captureMode: 'photo', // 'share' | 'photo' | 'video' | 'reports'
+        camera: {
+          facingMode: 'environment',
+          ratio: '3:4', // '3:4' | '1:1' | 'Full'
+          grid: false,
+          flash: 'off', // 'off' | 'on' | 'auto'
+          zoom: 1 // 1 | 2
+        },
+        location: {
+          header: 'Lucknow, Uttar Pradesh, India',
+          flag: '🇮🇳',
+          address: 'Hazratganj, Mahatma Gandhi Marg, Lucknow, Uttar Pradesh 226001, India',
+          lat: 26.846700,
+          lng: 80.946200,
+          mapStyle: 'standard',
+          altitude: '123 m',
+          accuracy: '±8 m',
+          compass: 'N 14°'
+        },
+        dateTime: {
+          liveClock: true,
+          customDate: getTodayStr(),
+          customTime: getNowTimeStr(),
+          timezone: 'GMT +05:30',
+          dateFormat: 'DD/MM/YYYY',
+          use24Hour: false
+        },
+        stamp: {
+          template: 'classic', // 'classic' | 'classic_map' | 'minimal' | 'pro'
+          position: 'bottom',
+          note: 'Captured by GPS Map Camera',
+          showMap: false,
+          showFlag: true,
+          showCoords: true,
+          showDateTime: true,
+          showNote: true,
+          showBadge: true,
+          showProExtra: false
+        }
+      };
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STATE_KEY);
+          if (!raw) return structuredClone(defaultState);
+          const parsed = JSON.parse(raw);
+          return {
+            ...structuredClone(defaultState),
+            ...parsed,
+            camera: { ...defaultState.camera, ...(parsed.camera || {}) },
+            location: { ...defaultState.location, ...(parsed.location || {}) },
+            dateTime: { ...defaultState.dateTime, ...(parsed.dateTime || {}) },
+            stamp: { ...defaultState.stamp, ...(parsed.stamp || {}) }
+          };
+        } catch (e) {
+          return structuredClone(defaultState);
+        }
+      }
+
+      let state = loadState();
+      function saveState() {
+        try { localStorage.setItem(STATE_KEY, JSON.stringify(state)); } catch (e) {}
+      }
+
+      /* =======================================================
+         3. INDEXEDDB STORAGE (RAW + STAMPED PHOTOS)
+      ======================================================= */
+      const DB_NAME = 'gps_map_camera_db_v1';
+      const STORE_NAME = 'photos';
+      let dbPromise = null;
+
+      function openDb() {
+        if (dbPromise) return dbPromise;
+        dbPromise = new Promise((resolve, reject) => {
+          const req = indexedDB.open(DB_NAME, 1);
+          req.onupgradeneeded = (e) => {
+            const db = e.target.result;
+            if (!db.objectStoreNames.contains(STORE_NAME)) {
+              db.createObjectStore(STORE_NAME, { keyPath: 'id' });
+            }
+          };
+          req.onsuccess = () => resolve(req.result);
+          req.onerror = () => reject(req.error);
+        });
+        return dbPromise;
+      }
+
+      async function dbSavePhoto(record) {
+        try {
+          const db = await openDb();
+          return new Promise((resolve, reject) => {
+            const tx = db.transaction(STORE_NAME, 'readwrite');
+            tx.objectStore(STORE_NAME).put(record);
+            tx.oncomplete = () => resolve(true);
+            tx.onerror = () => reject(tx.error);
+          });
+        } catch (e) { return false; }
+      }
+
+      async function dbGetAllPhotos() {
+        try {
+          const db = await openDb();
+          return new Promise((resolve, reject) => {
+            const tx = db.transaction(STORE_NAME, 'readonly');
+            const req = tx.objectStore(STORE_NAME).getAll();
+            req.onsuccess = () => resolve((req.result || []).sort((a, b) => b.id - a.id));
+            req.onerror = () => reject(req.error);
+          });
+        } catch (e) { return []; }
+      }
+
+      async function dbDeletePhoto(id) {
+        try {
+          const db = await openDb();
+          return new Promise((resolve, reject) => {
+            const tx = db.transaction(STORE_NAME, 'readwrite');
+            tx.objectStore(STORE_NAME).delete(id);
+            tx.oncomplete = () => resolve(true);
+            tx.onerror = () => reject(tx.error);
+          });
+        } catch (e) { return false; }
+      }
+
+      /* =======================================================
+         4. DOM REFERENCES & RUNTIME VARS
+      ======================================================= */
+      let mediaStream = null;
+      let activeTrack = null;
+      let mediaRecorder = null;
+      let recordedChunks = [];
+      let recTimerInterval = null;
+      let recSeconds = 0;
+
+      let activePhotoRecord = null; // Currently viewed in Preview Modal
+      let isPreviewOpen = false;
+      let cachedMapCanvas = null;
+      let mapRenderToken = 0;
+      let toastTimer = null;
+      let selectedLangTemp = state.language;
+
+      const $ = (id) => document.getElementById(id);
+
+      const els = {
+        languageScreen: $('languageScreen'),
+        btnIndianAccordion: $('btnIndianAccordion'),
+        indianChevron: $('indianChevron'),
+        indianLangList: $('indianLangList'),
+        btnContinueLang: $('btnContinueLang'),
+
+        btnRatioGrid: $('btnRatioGrid'),
+        ratioBadge: $('ratioBadge'),
+        btnFlash: $('btnFlash'),
+        iconFlashOff: $('iconFlashOff'),
+        iconFlashOn: $('iconFlashOn'),
+        flashAutoTag: $('flashAutoTag'),
+        btnQuickNote: $('btnQuickNote'),
+        btnTopGallery: $('btnTopGallery'),
+        btnFlipCamera: $('btnFlipCamera'),
+        btnSettings: $('btnSettings'),
+
+        viewfinderFrame: $('viewfinderFrame'),
+        cameraVideo: $('cameraVideo'),
+        recTimerPill: $('recTimerPill'),
+        recTimerText: $('recTimerText'),
+        focusRing: $('focusRing'),
+        gridOverlay: $('gridOverlay'),
+        cameraFallback: $('cameraFallback'),
+        fallbackReason: $('fallbackReason'),
+        btnRetryCamera: $('btnRetryCamera'),
+        btnNativeCameraFallback: $('btnNativeCameraFallback'),
+        btnGalleryFallback: $('btnGalleryFallback'),
+        shutterFlashEl: $('shutterFlashEl'),
+
+        liveStampWrapper: $('liveStampWrapper'),
+        liveBrandRow: $('liveBrandRow'),
+        liveMapWrap: $('liveMapWrap'),
+        liveMiniMapCanvas: $('liveMiniMapCanvas'),
+        liveHeaderText: $('liveHeaderText'),
+        liveAddressText: $('liveAddressText'),
+        liveCoordsText: $('liveCoordsText'),
+        liveDateTimeText: $('liveDateTimeText'),
+        liveNoteText: $('liveNoteText'),
+        liveProExtraText: $('liveProExtraText'),
+
+        btnPreview: $('btnPreview'),
+        previewThumbCircle: $('previewThumbCircle'),
+        btnEditAddress: $('btnEditAddress'),
+        btnShutter: $('btnShutter'),
+        shutterInner: $('shutterInner'),
+        btnStorage: $('btnStorage'),
+        btnTemplates: $('btnTemplates'),
+        inputGallery: $('inputGallery'),
+        inputNativeCamera: $('inputNativeCamera'),
+
+        previewModal: $('previewModal'),
+        btnClosePreview: $('btnClosePreview'),
+        previewDims: $('previewDims'),
+        btnDeletePreview: $('btnDeletePreview'),
+        previewImage: $('previewImage'),
+        previewLoader: $('previewLoader'),
+        btnEditStampFromPreview: $('btnEditStampFromPreview'),
+        btnSharePreview: $('btnSharePreview'),
+        btnSavePreview: $('btnSavePreview'),
+
+        sheetBackdrop: $('sheetBackdrop'),
+        editAddressSheet: $('editAddressSheet'),
+        btnCloseEditAddress: $('btnCloseEditAddress'),
+        btnModeAuto: $('btnModeAuto'),
+        btnModeManual: $('btnModeManual'),
+        btnFetchGps: $('btnFetchGps'),
+        fetchGpsLabel: $('fetchGpsLabel'),
+        inputSearchPlace: $('inputSearchPlace'),
+        btnSearchPlace: $('btnSearchPlace'),
+        searchResultsBox: $('searchResultsBox'),
+        inputHeader: $('inputHeader'),
+        selectFlag: $('selectFlag'),
+        inputAddress: $('inputAddress'),
+        inputLat: $('inputLat'),
+        inputLng: $('inputLng'),
+        chkLiveClock: $('chkLiveClock'),
+        customTimeBox: $('customTimeBox'),
+        inputCustomDate: $('inputCustomDate'),
+        inputCustomTime: $('inputCustomTime'),
+        inputTimezone: $('inputTimezone'),
+        selectDateFormat: $('selectDateFormat'),
+        inputCustomNote: $('inputCustomNote'),
+        btnApplyAddress: $('btnApplyAddress'),
+
+        templatesSheet: $('templatesSheet'),
+        btnCloseTemplates: $('btnCloseTemplates'),
+        chkShowMap: $('chkShowMap'),
+        chkShowFlag: $('chkShowFlag'),
+        chkShowCoords: $('chkShowCoords'),
+        chkShowDateTime: $('chkShowDateTime'),
+        chkShowNote: $('chkShowNote'),
+        chkShowBadge: $('chkShowBadge'),
+
+        settingsSheet: $('settingsSheet'),
+        btnCloseSettings: $('btnCloseSettings'),
+        btnOpenLangFromSettings: $('btnOpenLangFromSettings'),
+        settingsCurrentLang: $('settingsCurrentLang'),
+        chkGridSetting: $('chkGridSetting'),
+        chk24HrSetting: $('chk24HrSetting'),
+
+        storageSheet: $('storageSheet'),
+        btnCloseStorage: $('btnCloseStorage'),
+        storageCountText: $('storageCountText'),
+        storageList: $('storageList'),
+
+        reportsSheet: $('reportsSheet'),
+        btnCloseReports: $('btnCloseReports'),
+        btnExportCsv: $('btnExportCsv'),
+        reportsList: $('reportsList'),
+
+        quickNoteModal: $('quickNoteModal'),
+        inputQuickNote: $('inputQuickNote'),
+        btnCancelQuickNote: $('btnCancelQuickNote'),
+        btnSaveQuickNote: $('btnSaveQuickNote'),
+
+        toastEl: $('toastEl'),
+        exportCanvas: $('exportCanvas')
+      };
+
+      /* =======================================================
+         5. TOAST & AUDIO HELPERS
+      ======================================================= */
+      function showToast(msg, ms = 2200) {
+        els.toastEl.textContent = msg;
+        els.toastEl.classList.remove('opacity-0', '-translate-y-2');
+        els.toastEl.classList.add('opacity-100', 'translate-y-0');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          els.toastEl.classList.remove('opacity-100', 'translate-y-0');
+          els.toastEl.classList.add('opacity-0', '-translate-y-2');
+        }, ms);
+      }
+
+      function playShutterSound() {
+        try {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (!AC) return;
+          const ctx = new AC();
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(900, ctx.currentTime);
+          osc.frequency.exponentialRampToValueAtTime(160, ctx.currentTime + 0.06);
+          gain.gain.setValueAtTime(0.15, ctx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.065);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start();
+          osc.stop(ctx.currentTime + 0.07);
+          setTimeout(() => ctx.close(), 140);
+        } catch (e) {}
+      }
+
+      function escapeHtml(str) {
+        return String(str || '')
+          .replace(/&/g, '&amp;').replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+      }
+
+      /* =======================================================
+         6. LANGUAGE & I18N ENGINE
+      ======================================================= */
+      function applyLanguage(langCode) {
+        const dict = I18N[langCode] || I18N.en;
+        document.querySelectorAll('[data-i18n]').forEach((el) => {
+          const key = el.getAttribute('data-i18n');
+          if (dict[key]) el.textContent = dict[key];
+        });
+        els.settingsCurrentLang.textContent = (LANG_META[langCode] || LANG_META.en).name;
+      }
+
+      function syncLanguageScreenSelection(langCode) {
+        selectedLangTemp = langCode;
+        document.querySelectorAll('.lang-row').forEach((row) => {
+          const isSel = row.dataset.lang === langCode;
+          const check = row.querySelector('.lang-check');
+          if (check) check.classList.toggle('hidden', !isSel);
+        });
+        els.btnContinueLang.textContent = (LANG_META[langCode] || LANG_META.en).continueText;
+      }
+
+      function openLanguageScreen() {
+        syncLanguageScreenSelection(state.language);
+        els.languageScreen.classList.remove('hidden');
+      }
+
+      /* =======================================================
+         7. DATE, TIME & STAMP FORMATTING
+      ======================================================= */
+      const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+
+      function getActiveDateObj() {
+        if (state.dateTime.liveClock) return new Date();
+        try {
+          const [y, m, d] = (state.dateTime.customDate || getTodayStr()).split('-').map(Number);
+          const [hh, mm] = (state.dateTime.customTime || '12:00').split(':').map(Number);
+          const dt = new Date(y, (m || 1) - 1, d || 1, hh || 0, mm || 0, 0);
+          return isNaN(dt.getTime()) ? new Date() : dt;
+        } catch (e) { return new Date(); }
+      }
+
+      function formatStampDateTime() {
+        const dt = getActiveDateObj();
+        const day = DAYS[dt.getDay()];
+        const dd = pad2(dt.getDate());
+        const mm = pad2(dt.getMonth() + 1);
+        const yyyy = dt.getFullYear();
+
+        let dateStr = `${dd}/${mm}/${yyyy}`;
+        if (state.dateTime.dateFormat === 'MM/DD/YYYY') dateStr = `${mm}/${dd}/${yyyy}`;
+        else if (state.dateTime.dateFormat === 'YYYY-MM-DD') dateStr = `${yyyy}-${mm}-${dd}`;
+
+        const hrs = dt.getHours();
+        const mins = pad2(dt.getMinutes());
+        let timeStr = '';
+        if (state.dateTime.use24Hour) {
+          timeStr = `${pad2(hrs)}:${mins}`;
+        } else {
+          const ampm = hrs >= 12 ? 'PM' : 'AM';
+          const h12 = hrs % 12 || 12;
+          timeStr = `${pad2(h12)}:${mins} ${ampm}`;
+        }
+        const tz = (state.dateTime.timezone || '').trim();
+        return `${day}, ${dateStr} ${timeStr}${tz ? ' ' + tz : ''}`;
+      }
+
+      function formatHeaderWithFlag() {
+        const h = (state.location.header || 'Custom Location').trim();
+        return (state.stamp.showFlag && state.location.flag) ? `${h} ${state.location.flag}` : h;
+      }
+
+      function formatCoords() {
+        const lat = Number(state.location.lat);
+        const lng = Number(state.location.lng);
+        return `Lat ${isFinite(lat) ? lat.toFixed(6) : '0.000000'}° Long ${isFinite(lng) ? lng.toFixed(6) : '0.000000'}°`;
+      }
+
+      /* =======================================================
+         8. CORS-SAFE MINI-MAP ENGINE + VECTOR FALLBACK
+      ======================================================= */
+      function latLngToTile(lat, lng, z) {
+        const cLat = Math.max(-85.0511, Math.min(85.0511, Number(lat) || 0));
+        const cLng = Math.max(-180, Math.min(180, Number(lng) || 0));
+        const n = Math.pow(2, z);
+        const xFloat = ((cLng + 180) / 360) * n;
+        const rad = (cLat * Math.PI) / 180;
+        const yFloat = ((1 - Math.log(Math.tan(rad) + 1 / Math.cos(rad)) / Math.PI) / 2) * n;
+        return { xFloat, yFloat, n };
+      }
+
+      function getTileUrl(style, z, x, y) {
+        if (style === 'satellite') return `https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/${z}/${y}/${x}`;
+        if (style === 'dark') return `https://a.basemaps.cartocdn.com/dark_all/${z}/${x}/${y}.png`;
+        return `https://tile.openstreetmap.org/${z}/${x}/${y}.png`;
+      }
+
+      function loadCorsImg(url, ms = 3800) {
+        return new Promise((resolve, reject) => {
+          const img = new Image();
+          img.crossOrigin = 'anonymous';
+          let done = false;
+          const t = setTimeout(() => { if (!done) { done = true; reject(); } }, ms);
+          img.onload = () => { if (!done) { done = true; clearTimeout(t); resolve(img); } };
+          img.onerror = () => { if (!done) { done = true; clearTimeout(t); reject(); } };
+          img.src = url;
+        });
+      }
+
+      function drawVectorMapFallback(ctx, size, lat, lng, style) {
+        const isDark = style === 'dark';
+        const isSat = style === 'satellite';
+        ctx.fillStyle = isSat ? '#243729' : (isDark ? '#18202c' : '#e6ebe4');
+        ctx.fillRect(0, 0, size, size);
+
+        const sx = (Math.abs(Math.sin(lat * 111.3)) * size) % size;
+        const sy = (Math.abs(Math.cos(lng * 111.3)) * size) % size;
+
+        ctx.fillStyle = isSat ? '#1c4228' : (isDark ? '#1d342a' : '#cde6c4');
+        ctx.beginPath();
+        ctx.roundRect(((sx + 20) % size) - 25, ((sy + 15) % size) - 20, size * 0.42, size * 0.34, 12);
+        ctx.fill();
+
+        ctx.strokeStyle = isSat ? '#1a4561' : (isDark ? '#173854' : '#a8d1f0');
+        ctx.lineWidth = size * 0.08;
+        ctx.beginPath();
+        ctx.moveTo(-10, sy * 0.6 + size * 0.25);
+        ctx.quadraticCurveTo(size * 0.5, sy * 0.4 + size * 0.6, size + 10, size * 0.35);
+        ctx.stroke();
+
+        ctx.strokeStyle = isSat ? 'rgba(255,255,255,0.08)' : (isDark ? 'rgba(255,255,255,0.08)' : 'rgba(100,116,139,0.22)');
+        ctx.lineWidth = Math.max(1.5, size * 0.012);
+        const step = size / 5;
+        for (let i = 0; i <= 6; i++) {
+          const ox = ((i * step + sx * 0.25) % (size + step)) - step * 0.5;
+          const oy = ((i * step + sy * 0.25) % (size + step)) - step * 0.5;
+          ctx.beginPath(); ctx.moveTo(ox, 0); ctx.lineTo(ox + size * 0.07, size); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(0, oy); ctx.lineTo(size, oy - size * 0.06); ctx.stroke();
+        }
+
+        ctx.strokeStyle = isSat ? '#d9a441' : (isDark ? '#3a4b63' : '#ffffff');
+        ctx.lineWidth = size * 0.036;
+        ctx.beginPath();
+        ctx.moveTo(0, size * 0.52); ctx.lineTo(size, size * 0.46);
+        ctx.moveTo(size * 0.48, 0); ctx.lineTo(size * 0.54, size);
+        ctx.stroke();
+      }
+
+      function drawMapPin(ctx, size) {
+        const cx = size / 2, cy = size / 2, r = size * 0.095;
+        ctx.save();
+        ctx.fillStyle = 'rgba(0,0,0,0.35)';
+        ctx.beginPath();
+        ctx.ellipse(cx, cy + r * 0.25, r * 0.7, r * 0.28, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        const tipY = cy + r * 0.18, headY = cy - r * 1.4;
+        ctx.fillStyle = '#EA4335';
+        ctx.strokeStyle = '#FFFFFF';
+        ctx.lineWidth = Math.max(2, size * 0.015);
+        ctx.beginPath();
+        ctx.moveTo(cx, tipY);
+        ctx.bezierCurveTo(cx - r * 1.15, headY + r * 0.7, cx - r * 1.15, headY - r * 0.85, cx, headY - r * 0.95);
+        ctx.bezierCurveTo(cx + r * 1.15, headY - r * 0.85, cx + r * 1.15, headY + r * 0.7, cx, tipY);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = '#FFFFFF';
+        ctx.beginPath();
+        ctx.arc(cx, headY - r * 0.02, r * 0.35, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      async function renderMiniMap() {
+        const token = ++mapRenderToken;
+        const size = 280;
+        const lat = Number(state.location.lat) || 26.8467;
+        const lng = Number(state.location.lng) || 80.9462;
+        const z = 15;
+        const style = state.location.mapStyle || 'standard';
+
+        const off = document.createElement('canvas');
+        off.width = size; off.height = size;
+        const ctx = off.getContext('2d');
+        drawVectorMapFallback(ctx, size, lat, lng, style);
+        drawMapPin(ctx, size);
+        cachedMapCanvas = off;
+        paintLiveMiniMap(off);
+
+        try {
+          const { xFloat, yFloat, n } = latLngToTile(lat, lng, z);
+          const cx = Math.floor(xFloat), cy = Math.floor(yFloat);
+          const fx = (xFloat - cx) * 256, fy = (yFloat - cy) * 256;
+          const jobs = [];
+          for (let dx = -1; dx <= 1; dx++) {
+            for (let dy = -1; dy <= 1; dy++) {
+              const tx = ((cx + dx) % n + n) % n;
+              const ty = cy + dy;
+              if (ty < 0 || ty >= n) continue;
+              jobs.push(
+                loadCorsImg(getTileUrl(style, z, tx, ty))
+                  .catch(() => style === 'standard' ? loadCorsImg(`https://a.basemaps.cartocdn.com/rastertiles/voyager/${z}/${tx}/${ty}.png`) : Promise.reject())
+                  .then((img) => ({ img, dx, dy }))
+              );
+            }
+          }
+          const res = await Promise.allSettled(jobs);
+          if (token !== mapRenderToken) return;
+          const ok = res.filter((r) => r.status === 'fulfilled').map((r) => r.value);
+          if (ok.length > 0) {
+            const tc = document.createElement('canvas');
+            tc.width = size; tc.height = size;
+            const tCtx = tc.getContext('2d');
+            drawVectorMapFallback(tCtx, size, lat, lng, style);
+            ok.forEach(({ img, dx, dy }) => {
+              tCtx.drawImage(img, Math.round(size / 2 - fx + dx * 256), Math.round(size / 2 - fy + dy * 256), 256, 256);
+            });
+            // CORS safety verification
+            tCtx.getImageData(0, 0, 1, 1);
+            drawMapPin(tCtx, size);
+            cachedMapCanvas = tc;
+            paintLiveMiniMap(tc);
+          }
+        } catch (e) {}
+      }
+
+      function paintLiveMiniMap(src) {
+        const tCtx = els.liveMiniMapCanvas.getContext('2d');
+        tCtx.clearRect(0, 0, els.liveMiniMapCanvas.width, els.liveMiniMapCanvas.height);
+        tCtx.drawImage(src, 0, 0, els.liveMiniMapCanvas.width, els.liveMiniMapCanvas.height);
+      }
+
+      /* =======================================================
+         9. LIVE CAMERA & VIDEO RECORDING
+      ======================================================= */
+      function stopCamera() {
+        if (mediaStream) {
+          mediaStream.getTracks().forEach((t) => t.stop());
+          mediaStream = null;
+          activeTrack = null;
+        }
+      }
+
+      async function startCamera() {
+        stopCamera();
+        els.cameraFallback.classList.add('hidden');
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+          els.cameraFallback.classList.remove('hidden');
+          return;
+        }
+        try {
+          mediaStream = await navigator.mediaDevices.getUserMedia({
+            audio: false,
+            video: {
+              facingMode: { ideal: state.camera.facingMode },
+              width: { ideal: 1920 },
+              height: { ideal: 1080 }
+            }
+          });
+          els.cameraVideo.srcObject = mediaStream;
+          activeTrack = mediaStream.getVideoTracks()[0] || null;
+          applyZoomTransform();
+          await els.cameraVideo.play().catch(() => {});
+        } catch (err) {
+          els.cameraFallback.classList.remove('hidden');
+        }
+      }
+
+      function applyZoomTransform() {
+        const z = state.camera.zoom || 1;
+        const flip = state.camera.facingMode === 'user' ? -1 : 1;
+        els.cameraVideo.style.transform = `scaleX(${flip * z}) scaleY(${z})`;
+        document.querySelectorAll('.zoom-btn').forEach((btn) => {
+          const active = Number(btn.dataset.zoom) === z;
+          btn.className = active
+            ? 'zoom-btn w-7 h-7 rounded-full bg-brandYellow text-black font-extrabold text-[11px] flex items-center justify-center transition'
+            : 'zoom-btn w-7 h-7 rounded-full text-white/90 font-bold text-[11px] flex items-center justify-center transition';
+        });
+      }
+
+      function applyRatioAndGrid() {
+        els.ratioBadge.textContent = state.camera.ratio;
+        const f = els.viewfinderFrame;
+        f.classList.remove('aspect-[3/4]', 'aspect-square', 'h-full', 'h-auto');
+        if (state.camera.ratio === '1:1') f.classList.add('aspect-square', 'w-full', 'h-auto');
+        else if (state.camera.ratio === '3:4') f.classList.add('aspect-[3/4]', 'w-full', 'max-h-full', 'h-auto');
+        else f.classList.add('w-full', 'h-full');
+
+        els.gridOverlay.classList.toggle('hidden', !state.camera.grid);
+        els.chkGridSetting.checked = state.camera.grid;
+      }
+
+      async function cycleFlash() {
+        const order = ['off', 'on', 'auto'];
+        state.camera.flash = order[(order.indexOf(state.camera.flash) + 1) % order.length];
+        saveState();
+        updateFlashUI();
+        if (activeTrack && typeof activeTrack.getCapabilities === 'function') {
+          try {
+            const caps = activeTrack.getCapabilities();
+            if (caps.torch) {
+              await activeTrack.applyConstraints({ advanced: [{ torch: state.camera.flash === 'on' }] });
+            }
+          } catch (e) {}
+        }
+        showToast(`Flash: ${state.camera.flash.toUpperCase()}`);
+      }
+
+      function updateFlashUI() {
+        const fl = state.camera.flash;
+        els.iconFlashOff.classList.toggle('hidden', fl !== 'off');
+        els.iconFlashOn.classList.toggle('hidden', fl === 'off');
+        els.flashAutoTag.classList.toggle('hidden', fl !== 'auto');
+      }
+
+      /* =======================================================
+         10. SYNC LIVE STAMP & UI
+      ======================================================= */
+      function syncLiveStamp() {
+        if (state.stamp.position === 'top') {
+          els.liveStampWrapper.classList.remove('bottom-7');
+          els.liveStampWrapper.classList.add('top-3');
+        } else {
+          els.liveStampWrapper.classList.remove('top-3');
+          els.liveStampWrapper.classList.add('bottom-7');
+        }
+
+        els.liveBrandRow.classList.toggle('hidden', !state.stamp.showBadge);
+        els.liveMapWrap.classList.toggle('hidden', !state.stamp.showMap);
+        els.liveCoordsText.classList.toggle('hidden', !state.stamp.showCoords);
+        els.liveDateTimeText.classList.toggle('hidden', !state.stamp.showDateTime);
+        els.liveNoteText.classList.toggle('hidden', !state.stamp.showNote || !state.stamp.note.trim());
+        els.liveProExtraText.classList.toggle('hidden', !state.stamp.showProExtra);
+
+        els.liveHeaderText.textContent = formatHeaderWithFlag();
+        els.liveAddressText.textContent = state.location.address || '';
+        els.liveCoordsText.textContent = formatCoords();
+        els.liveDateTimeText.textContent = formatStampDateTime();
+        els.liveNoteText.textContent = `Note : ${state.stamp.note}`;
+        els.liveProExtraText.textContent = `Alt ${state.location.altitude} • Acc ${state.location.accuracy} • ${state.location.compass}`;
+      }
+
+      function syncModeButtons() {
+        document.querySelectorAll('.mode-btn').forEach((btn) => {
+          const active = btn.dataset.mode === state.captureMode;
+          btn.className = active
+            ? 'mode-btn px-3 py-1 rounded-md bg-brandYellow text-black font-extrabold transition'
+            : 'mode-btn px-2.5 py-1 rounded-md text-white/90 hover:text-white transition';
+        });
+        if (state.captureMode === 'video') {
+          els.shutterInner.className = mediaRecorder && mediaRecorder.state === 'recording'
+            ? 'w-7 h-7 rounded-md bg-red-500 transition-all duration-150'
+            : 'w-full h-full rounded-full bg-red-500 transition-all duration-150';
+        } else {
+          els.shutterInner.className = 'w-full h-full rounded-full bg-brandYellow transition-all duration-150';
+        }
+      }
+
+      /* =======================================================
+         11. HIGH-RES CANVAS COMPOSITOR (PHOTO + STAMP)
+      ======================================================= */
+      function wrapText(ctx, text, maxW, maxLines = 3) {
+        if (!text) return [];
+        const words = String(text).split(/\s+/);
+        const lines = [];
+        let line = '';
+        for (let i = 0; i < words.length; i++) {
+          const test = line ? `${line} ${words[i]}` : words[i];
+          if (ctx.measureText(test).width <= maxW) {
+            line = test;
+          } else {
+            if (line) lines.push(line);
+            line = words[i];
+            if (lines.length === maxLines - 1) {
+              let rest = words.slice(i).join(' ');
+              while (rest.length > 3 && ctx.measureText(rest + '…').width > maxW) rest = rest.slice(0, -1);
+              lines.push(rest);
+              return lines;
+            }
+          }
+        }
+        if (line) lines.push(line);
+        return lines.slice(0, maxLines);
+      }
+
+      function compositeStampedImage(rawImgOrCanvas) {
+        const W = rawImgOrCanvas.width || rawImgOrCanvas.naturalWidth;
+        const H = rawImgOrCanvas.height || rawImgOrCanvas.naturalHeight;
+        const out = els.exportCanvas;
+        out.width = W;
+        out.height = H;
+        const ctx = out.getContext('2d');
+        ctx.drawImage(rawImgOrCanvas, 0, 0, W, H);
+
+        const unit = Math.min(W, H * 0.85);
+        const margin = Math.round(W * 0.028);
+        const cardW = W - margin * 2;
+        const pad = Math.round(unit * 0.025);
+        const gap = Math.round(unit * 0.026);
+        const showMap = state.stamp.showMap;
+        const mapSize = showMap ? Math.round(Math.min(cardW * 0.23, unit * 0.25)) : 0;
+
+        const titleSz = Math.max(16, Math.round(unit * 0.038));
+        const bodySz = Math.max(12, Math.round(unit * 0.026));
+        const metaSz = Math.max(12, Math.round(unit * 0.025));
+        const badgeSz = Math.max(11, Math.round(unit * 0.022));
+
+        const textX = margin + pad + (showMap ? mapSize + gap : 0);
+        const textMaxW = cardW - pad * 2 - (showMap ? mapSize + gap : 0);
+
+        ctx.font = `700 ${titleSz}px Inter, system-ui, sans-serif`;
+        const titleLines = wrapText(ctx, formatHeaderWithFlag(), textMaxW, 2);
+
+        ctx.font = `400 ${bodySz}px Inter, system-ui, sans-serif`;
+        const addrLines = state.stamp.template === 'minimal' ? [] : wrapText(ctx, state.location.address || '', textMaxW, 2);
+
+        let textH = 0;
+        const lGap = Math.round(bodySz * 0.3);
+        textH += titleLines.length * Math.round(titleSz * 1.2) + lGap;
+        if (addrLines.length) textH += addrLines.length * Math.round(bodySz * 1.28) + lGap;
+        if (state.stamp.showCoords) textH += Math.round(metaSz * 1.32);
+        if (state.stamp.showDateTime) textH += Math.round(metaSz * 1.32);
+        if (state.stamp.showNote && state.stamp.note.trim()) textH += Math.round(metaSz * 1.32);
+        if (state.stamp.showProExtra) textH += Math.round(metaSz * 1.32);
+
+        const cardH = Math.max(mapSize, textH) + pad * 2;
+        const cardX = margin;
+        const cardY = state.stamp.position === 'top' ? margin + (state.stamp.showBadge ? Math.round(badgeSz * 1.8) : 0) : H - margin - cardH;
+        const radius = Math.round(unit * 0.024);
+
+        // Top-right "GPS Map Camera" mini badge resting right above card
+        if (state.stamp.showBadge) {
+          const bText = 'GPS Map Camera';
+          ctx.font = `600 ${badgeSz}px Inter, system-ui, sans-serif`;
+          const tw = ctx.measureText(bText).width;
+          const bw = tw + Math.round(badgeSz * 2.1);
+          const bh = Math.round(badgeSz * 1.55);
+          const bx = cardX + cardW - bw;
+          const by = cardY - bh - Math.round(unit * 0.005);
+
+          ctx.save();
+          ctx.fillStyle = 'rgba(0, 0, 0, 0.65)';
+          ctx.beginPath();
+          ctx.roundRect(bx, by, bw, bh, Math.round(bh * 0.25));
+          ctx.fill();
+
+          ctx.fillStyle = '#10B981';
+          ctx.beginPath();
+          ctx.roundRect(bx + Math.round(badgeSz * 0.4), by + Math.round(bh * 0.24), Math.round(badgeSz * 0.9), Math.round(badgeSz * 0.9), 3);
+          ctx.fill();
+
+          ctx.fillStyle = '#FFFFFF';
+          ctx.textBaseline = 'middle';
+          ctx.textAlign = 'left';
+          ctx.fillText(bText, bx + Math.round(badgeSz * 1.55), by + bh / 2 + 0.5);
+          ctx.restore();
+        }
+
+        // Main dark translucent rounded card
+        ctx.save();
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.58)';
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.16)';
+        ctx.lineWidth = Math.max(1, Math.round(unit * 0.002));
+        ctx.beginPath();
+        ctx.roundRect(cardX, cardY, cardW, cardH, radius);
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+
+        // Optional Mini-Map on Left
+        if (showMap && cachedMapCanvas) {
+          const mx = cardX + pad;
+          const my = cardY + Math.round((cardH - mapSize) / 2);
+          ctx.save();
+          ctx.beginPath();
+          ctx.roundRect(mx, my, mapSize, mapSize, Math.round(unit * 0.016));
+          ctx.clip();
+          ctx.drawImage(cachedMapCanvas, mx, my, mapSize, mapSize);
+          ctx.restore();
+        }
+
+        // Text Lines
+        let cy = cardY + Math.round((cardH - textH) / 2);
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'top';
+
+        ctx.fillStyle = '#FFFFFF';
+        ctx.font = `700 ${titleSz}px Inter, system-ui, sans-serif`;
+        titleLines.forEach((l) => { ctx.fillText(l, textX, cy); cy += Math.round(titleSz * 1.2); });
+        cy += lGap;
+
+        if (addrLines.length) {
+          ctx.fillStyle = 'rgba(255, 255, 255, 0.94)';
+          ctx.font = `400 ${bodySz}px Inter, system-ui, sans-serif`;
+          addrLines.forEach((l) => { ctx.fillText(l, textX, cy); cy += Math.round(bodySz * 1.28); });
+          cy += lGap;
+        }
+
+        ctx.fillStyle = 'rgba(226, 232, 240, 0.92)';
+        ctx.font = `400 ${metaSz}px Inter, system-ui, sans-serif`;
+        if (state.stamp.showCoords) { ctx.fillText(formatCoords(), textX, cy); cy += Math.round(metaSz * 1.32); }
+        if (state.stamp.showDateTime) { ctx.fillText(formatStampDateTime(), textX, cy); cy += Math.round(metaSz * 1.32); }
+        if (state.stamp.showNote && state.stamp.note.trim()) {
+          const nLines = wrapText(ctx, `Note : ${state.stamp.note.trim()}`, textMaxW, 1);
+          if (nLines[0]) ctx.fillText(nLines[0], textX, cy);
+          cy += Math.round(metaSz * 1.32);
+        }
+        if (state.stamp.showProExtra) {
+          ctx.fillStyle = '#FFC800';
+          ctx.font = `600 ${Math.round(metaSz * 0.94)}px Inter, system-ui, sans-serif`;
+          ctx.fillText(`Alt ${state.location.altitude} • Acc ${state.location.accuracy} • ${state.location.compass}`, textX, cy);
+        }
+
+        return out.toDataURL('image/jpeg', 0.93);
+      }
+
+      /* =======================================================
+         12. CAPTURE, IMPORT, PREVIEW & RE-EDIT WORKFLOW
+      ======================================================= */
+      function flashShutter() {
+        els.shutterFlashEl.classList.remove('animate-shutter');
+        void els.shutterFlashEl.offsetWidth;
+        els.shutterFlashEl.classList.add('animate-shutter');
+      }
+
+      async function processRawCanvas(rawCanvas, autoShare = false) {
+        const rawDataUrl = rawCanvas.toDataURL('image/jpeg', 0.92);
+        const stampedDataUrl = compositeStampedImage(rawCanvas);
+        const dt = getActiveDateObj();
+        const filename = `GPS_Map_${dt.getFullYear()}${pad2(dt.getMonth() + 1)}${pad2(dt.getDate())}_${pad2(dt.getHours())}${pad2(dt.getMinutes())}${pad2(dt.getSeconds())}.jpg`;
+
+        const record = {
+          id: Date.now(),
+          rawDataUrl,
+          stampedDataUrl,
+          filename,
+          width: rawCanvas.width,
+          height: rawCanvas.height,
+          header: state.location.header,
+          address: state.location.address,
+          lat: state.location.lat,
+          lng: state.location.lng,
+          dateText: formatStampDateTime(),
+          note: state.stamp.note
+        };
+
+        await dbSavePhoto(record);
+        activePhotoRecord = record;
+        updatePreviewThumb(record.stampedDataUrl);
+
+        if (autoShare) {
+          openPreview(record);
+          await sharePhoto(record);
+        } else {
+          openPreview(record);
+        }
+      }
+
+      function captureLivePhoto(autoShare = false) {
+        const v = els.cameraVideo;
+        if (!mediaStream || !v.videoWidth) {
+          els.inputNativeCamera.click();
+          return;
+        }
+        flashShutter();
+        playShutterSound();
+
+        const vw = v.videoWidth, vh = v.videoHeight;
+        const z = state.camera.zoom || 1;
+        let targetRatio = 3 / 4;
+        if (state.camera.ratio === '1:1') targetRatio = 1;
+        else if (state.camera.ratio === 'Full') targetRatio = vw / vh;
+
+        let sw = vw / z, sh = vh / z;
+        if (sw / sh > targetRatio) sw = sh * targetRatio;
+        else sh = sw / targetRatio;
+
+        const sx = (vw - sw) / 2;
+        const sy = (vh - sh) / 2;
+
+        const maxDim = 2000;
+        let outW = Math.round(sw), outH = Math.round(sh);
+        if (Math.max(outW, outH) > maxDim) {
+          const s = maxDim / Math.max(outW, outH);
+          outW = Math.round(outW * s); outH = Math.round(outH * s);
+        }
+
+        const raw = document.createElement('canvas');
+        raw.width = outW; raw.height = outH;
+        const rCtx = raw.getContext('2d');
+        if (state.camera.facingMode === 'user') { rCtx.translate(outW, 0); rCtx.scale(-1, 1); }
+        rCtx.drawImage(v, sx, sy, sw, sh, 0, 0, outW, outH);
+        processRawCanvas(raw, autoShare);
+      }
+
+      function handleImageFile(file) {
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          const img = new Image();
+          img.onload = () => {
+            const maxDim = 2000;
+            let w = img.naturalWidth, h = img.naturalHeight;
+            if (Math.max(w, h) > maxDim) {
+              const s = maxDim / Math.max(w, h);
+              w = Math.round(w * s); h = Math.round(h * s);
+            }
+            const raw = document.createElement('canvas');
+            raw.width = w; raw.height = h;
+            raw.getContext('2d').drawImage(img, 0, 0, w, h);
+            processRawCanvas(raw, state.captureMode === 'share');
+          };
+          img.src = e.target.result;
+        };
+        reader.readAsDataURL(file);
+      }
+
+      function toggleVideoRecording() {
+        if (mediaRecorder && mediaRecorder.state === 'recording') {
+          mediaRecorder.stop();
+          clearInterval(recTimerInterval);
+          els.recTimerPill.classList.add('hidden');
+          syncModeButtons();
+          return;
+        }
+        if (!mediaStream || typeof MediaRecorder === 'undefined') {
+          showToast('Video recording not supported in this WebView');
+          return;
+        }
+        try {
+          recordedChunks = [];
+          mediaRecorder = new MediaRecorder(mediaStream);
+          mediaRecorder.ondataavailable = (e) => { if (e.data.size > 0) recordedChunks.push(e.data); };
+          mediaRecorder.onstop = () => {
+            const blob = new Blob(recordedChunks, { type: 'video/webm' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url; a.download = `GPS_Video_${Date.now()}.webm`;
+            document.body.appendChild(a); a.click(); document.body.removeChild(a);
+            setTimeout(() => URL.revokeObjectURL(url), 1000);
+            showToast('Video saved to device');
+          };
+          mediaRecorder.start();
+          recSeconds = 0;
+          els.recTimerText.textContent = '00:00';
+          els.recTimerPill.classList.remove('hidden');
+          recTimerInterval = setInterval(() => {
+            recSeconds++;
+            els.recTimerText.textContent = `${pad2(Math.floor(recSeconds / 60))}:${pad2(recSeconds % 60)}`;
+          }, 1000);
+          syncModeButtons();
+        } catch (err) {
+          showToast('Could not start video recording');
+        }
+      }
+
+      function openPreview(record) {
+        if (!record) return;
+        activePhotoRecord = record;
+        isPreviewOpen = true;
+        els.previewImage.src = record.stampedDataUrl;
+        els.previewDims.textContent = `${record.width} × ${record.height} JPG`;
+        els.previewModal.classList.remove('hidden');
+      }
+
+      async function reRenderActivePreview() {
+        if (!isPreviewOpen || !activePhotoRecord) return;
+        els.previewLoader.classList.remove('hidden');
+        await new Promise((r) => requestAnimationFrame(r));
+        const img = new Image();
+        img.onload = async () => {
+          const newStamped = compositeStampedImage(img);
+          activePhotoRecord.stampedDataUrl = newStamped;
+          activePhotoRecord.header = state.location.header;
+          activePhotoRecord.address = state.location.address;
+          activePhotoRecord.lat = state.location.lat;
+          activePhotoRecord.lng = state.location.lng;
+          activePhotoRecord.dateText = formatStampDateTime();
+          activePhotoRecord.note = state.stamp.note;
+          await dbSavePhoto(activePhotoRecord);
+          els.previewImage.src = newStamped;
+          updatePreviewThumb(newStamped);
+          els.previewLoader.classList.add('hidden');
+          showToast('Stamp updated on photo');
+        };
+        img.src = activePhotoRecord.rawDataUrl;
+      }
+
+      function downloadRecord(rec) {
+        if (!rec) return;
+        const a = document.createElement('a');
+        a.href = rec.stampedDataUrl;
+        a.download = rec.filename;
+        document.body.appendChild(a); a.click(); document.body.removeChild(a);
+        showToast(`Saved ${rec.filename}`);
+      }
+
+      async function sharePhoto(rec) {
+        if (!rec) return;
+        try {
+          if (navigator.share && navigator.canShare) {
+            const resp = await fetch(rec.stampedDataUrl);
+            const blob = await resp.blob();
+            const file = new File([blob], rec.filename, { type: 'image/jpeg' });
+            if (navigator.canShare({ files: [file] })) {
+              await navigator.share({ files: [file], title: 'GPS Map Camera', text: `${rec.header} — ${rec.dateText}` });
+              return;
+            }
+          }
+          downloadRecord(rec);
+        } catch (e) {
+          if (e && e.name !== 'AbortError') downloadRecord(rec);
+        }
+      }
+
+      function updatePreviewThumb(dataUrl) {
+        if (dataUrl) {
+          els.previewThumbCircle.innerHTML = `<img src="${dataUrl}" alt="Last" class="w-full h-full object-cover" />`;
+        }
+      }
+
+      /* =======================================================
+         13. GEOLOCATION & NOMINATIM SEARCH
+      ======================================================= */
+      async function fetchCurrentGps(silent = false) {
+        if (!navigator.geolocation) {
+          if (!silent) showToast('Geolocation not supported');
+          return;
+        }
+        els.fetchGpsLabel.textContent = 'Locating...';
+        navigator.geolocation.getCurrentPosition(
+          async (pos) => {
+            const { latitude, longitude, altitude, accuracy } = pos.coords;
+            state.location.lat = Number(latitude.toFixed(6));
+            state.location.lng = Number(longitude.toFixed(6));
+            if (altitude !== null && isFinite(altitude)) state.location.altitude = `${Math.round(altitude)} m`;
+            if (accuracy !== null && isFinite(accuracy)) state.location.accuracy = `±${Math.round(accuracy)} m`;
+
+            try {
+              const r = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${latitude}&lon=${longitude}&accept-language=en`);
+              if (r.ok) {
+                const d = await r.json();
+                const a = d.address || {};
+                const city = a.city || a.town || a.village || a.county || a.state_district || '';
+                const parts = [city, a.state || '', a.country || ''].filter(Boolean);
+                if (parts.length) state.location.header = parts.join(', ');
+                if (d.display_name) state.location.address = d.display_name;
+              }
+            } catch (e) {}
+
+            saveState();
+            syncLiveStamp();
+            populateEditAddressForm();
+            renderMiniMap();
+            els.fetchGpsLabel.textContent = (I18N[state.language] || I18N.en).fetchCurrentGps;
+            if (!silent) showToast('GPS Location updated');
+          },
+          () => {
+            els.fetchGpsLabel.textContent = (I18N[state.language] || I18N.en).fetchCurrentGps;
+            if (!silent) showToast('GPS unavailable — use Search or Manual Edit');
+          },
+          { enableHighAccuracy: true, timeout: 10000 }
+        );
+      }
+
+      async function searchPlaceNominatim() {
+        const q = els.inputSearchPlace.value.trim();
+        if (!q) return;
+        els.searchResultsBox.innerHTML = '<div class="p-3 text-xs text-slate-400">Searching...</div>';
+        els.searchResultsBox.classList.remove('hidden');
+        try {
+          const r = await fetch(`https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&limit=5&q=${encodeURIComponent(q)}&accept-language=en`);
+          const items = await r.json();
+          if (!items.length) {
+            els.searchResultsBox.innerHTML = '<div class="p-3 text-xs text-slate-400">No results found.</div>';
+            return;
+          }
+          els.searchResultsBox.innerHTML = '';
+          items.forEach((it) => {
+            const a = it.address || {};
+            const header = [a.city || a.town || a.village || it.name, a.state, a.country].filter(Boolean).join(', ');
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'w-full text-left px-3 py-2.5 hover:bg-white/10 block';
+            btn.innerHTML = `<div class="text-xs font-bold text-white truncate">${escapeHtml(header || it.display_name)}</div><div class="text-[10px] text-slate-400 truncate">${escapeHtml(it.display_name)}</div>`;
+            btn.addEventListener('click', () => {
+              state.mode = 'manual';
+              state.location.header = header || it.name;
+              state.location.address = it.display_name;
+              state.location.lat = Number(parseFloat(it.lat).toFixed(6));
+              state.location.lng = Number(parseFloat(it.lon).toFixed(6));
+              els.searchResultsBox.classList.add('hidden');
+              els.inputSearchPlace.value = '';
+              populateEditAddressForm();
+              renderMiniMap();
+              syncLiveStamp();
+            });
+            els.searchResultsBox.appendChild(btn);
+          });
+        } catch (e) {
+          els.searchResultsBox.innerHTML = '<div class="p-3 text-xs text-red-400">Offline — edit address manually below.</div>';
+        }
+      }
+
+      /* =======================================================
+         14. BOTTOM SHEETS CONTROLLER
+      ======================================================= */
+      let activeSheet = null;
+      function openBottomSheet(sheetEl) {
+        if (activeSheet && activeSheet !== sheetEl) closeBottomSheet(true);
+        activeSheet = sheetEl;
+        els.sheetBackdrop.classList.remove('hidden');
+        sheetEl.classList.remove('hidden');
+        requestAnimationFrame(() => {
+          els.sheetBackdrop.classList.remove('opacity-0');
+          els.sheetBackdrop.classList.add('opacity-100');
+          sheetEl.classList.remove('translate-y-full');
+          sheetEl.classList.add('translate-y-0');
+        });
+      }
+
+      function closeBottomSheet(immediate = false) {
+        if (!activeSheet) return;
+        const target = activeSheet;
+        activeSheet = null;
+        els.sheetBackdrop.classList.remove('opacity-100');
+        els.sheetBackdrop.classList.add('opacity-0');
+        target.classList.remove('translate-y-0');
+        target.classList.add('translate-y-full');
+        setTimeout(() => {
+          els.sheetBackdrop.classList.add('hidden');
+          target.classList.add('hidden');
+        }, immediate ? 0 : 250);
+      }
+
+      function populateEditAddressForm() {
+        const isAuto = state.mode === 'auto' && state.dateTime.liveClock;
+        els.btnModeAuto.className = isAuto
+          ? 'py-2 rounded-lg text-xs font-extrabold bg-brandYellow text-black transition'
+          : 'py-2 rounded-lg text-xs font-semibold text-slate-400 transition';
+        els.btnModeManual.className = !isAuto
+          ? 'py-2 rounded-lg text-xs font-extrabold bg-brandYellow text-black transition'
+          : 'py-2 rounded-lg text-xs font-semibold text-slate-400 transition';
+
+        els.inputHeader.value = state.location.header;
+        els.selectFlag.value = state.location.flag;
+        els.inputAddress.value = state.location.address;
+        els.inputLat.value = state.location.lat;
+        els.inputLng.value = state.location.lng;
+        els.chkLiveClock.checked = state.dateTime.liveClock;
+        els.customTimeBox.classList.toggle('opacity-45', state.dateTime.liveClock);
+        els.inputCustomDate.value = state.dateTime.customDate;
+        els.inputCustomTime.value = state.dateTime.customTime;
+        els.inputTimezone.value = state.dateTime.timezone;
+        els.selectDateFormat.value = state.dateTime.dateFormat;
+        els.inputCustomNote.value = state.stamp.note;
+      }
+
+      function syncTemplateSheet() {
+        document.querySelectorAll('.tpl-card').forEach((card) => {
+          const active = card.dataset.tpl === state.stamp.template;
+          card.className = active
+            ? 'tpl-card p-3 rounded-xl bg-brandYellow/15 border-2 border-brandYellow text-left transition'
+            : 'tpl-card p-3 rounded-xl bg-darkCard border border-white/10 text-left transition';
+        });
+        els.chkShowMap.checked = state.stamp.showMap;
+        els.chkShowFlag.checked = state.stamp.showFlag;
+        els.chkShowCoords.checked = state.stamp.showCoords;
+        els.chkShowDateTime.checked = state.stamp.showDateTime;
+        els.chkShowNote.checked = state.stamp.showNote;
+        els.chkShowBadge.checked = state.stamp.showBadge;
+      }
+
+      function syncSettingsSheet() {
+        document.querySelectorAll('.pos-btn').forEach((b) => {
+          const a = b.dataset.pos === state.stamp.position;
+          b.className = a
+            ? 'pos-btn py-2 rounded-xl text-xs font-extrabold bg-brandYellow text-black border border-brandYellow transition'
+            : 'pos-btn py-2 rounded-xl text-xs font-semibold bg-black text-slate-300 border border-white/10 transition';
+        });
+        document.querySelectorAll('.mapstyle-btn').forEach((b) => {
+          const a = b.dataset.mapstyle === state.location.mapStyle;
+          b.className = a
+            ? 'mapstyle-btn py-2 rounded-xl text-xs font-extrabold bg-brandYellow text-black border border-brandYellow transition'
+            : 'mapstyle-btn py-2 rounded-xl text-xs font-semibold bg-black text-slate-300 border border-white/10 transition';
+        });
+        els.chkGridSetting.checked = state.camera.grid;
+        els.chk24HrSetting.checked = state.dateTime.use24Hour;
+      }
+
+      async function renderStorageSheet() {
+        const photos = await dbGetAllPhotos();
+        els.storageCountText.textContent = `${photos.length} saved photo${photos.length === 1 ? '' : 's'}`;
+        els.storageList.innerHTML = '';
+        if (!photos.length) {
+          els.storageList.innerHTML = '<div class="py-12 text-center text-xs text-slate-400">No saved photos yet. Capture or import a photo to see it here.</div>';
+          return;
+        }
+        photos.forEach((p) => {
+          const row = document.createElement('div');
+          row.className = 'p-2.5 rounded-2xl bg-darkCard border border-white/10 flex items-center gap-3';
+          row.innerHTML = `
+            <img src="${p.stampedDataUrl}" class="w-16 h-16 rounded-xl object-cover bg-black border border-white/10 shrink-0 cursor-pointer" />
+            <div class="flex-1 min-w-0">
+              <div class="text-xs font-bold text-white truncate">${escapeHtml(p.header)}</div>
+              <div class="text-[10px] text-slate-400 truncate mt-0.5">${escapeHtml(p.dateText)}</div>
+              <div class="flex items-center gap-1.5 mt-2">
+                <button data-act="open" class="px-2.5 py-1 rounded-lg bg-brandYellow text-black text-[10px] font-extrabold">Preview / Edit</button>
+                <button data-act="dl" class="px-2.5 py-1 rounded-lg bg-white/10 text-white text-[10px] font-bold">JPG</button>
+                <button data-act="del" class="px-2.5 py-1 rounded-lg bg-red-500/15 text-red-400 text-[10px] font-bold">Delete</button>
+              </div>
+            </div>`;
+          row.querySelector('img').addEventListener('click', () => { closeBottomSheet(); openPreview(p); });
+          row.querySelector('[data-act="open"]').addEventListener('click', () => { closeBottomSheet(); openPreview(p); });
+          row.querySelector('[data-act="dl"]').addEventListener('click', () => downloadRecord(p));
+          row.querySelector('[data-act="del"]').addEventListener('click', async () => {
+            await dbDeletePhoto(p.id);
+            renderStorageSheet();
+            showToast('Photo deleted');
+          });
+          els.storageList.appendChild(row);
+        });
+      }
+
+      async function renderReportsSheet() {
+        const photos = await dbGetAllPhotos();
+        els.reportsList.innerHTML = '';
+        if (!photos.length) {
+          els.reportsList.innerHTML = '<div class="py-12 text-center text-xs text-slate-400">No GPS photo reports logged yet.</div>';
+          return;
+        }
+        photos.forEach((p) => {
+          const item = document.createElement('button');
+          item.type = 'button';
+          item.className = 'w-full text-left p-3 rounded-xl bg-darkCard border border-white/10 hover:border-brandYellow/40 transition block';
+          item.innerHTML = `
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-bold text-white truncate">${escapeHtml(p.header)}</span>
+              <span class="text-[10px] text-brandYellow font-semibold shrink-0">${escapeHtml(p.dateText.split(' ')[1] || '')}</span>
+            </div>
+            <div class="text-[10px] text-slate-400 truncate mt-0.5">${escapeHtml(p.address)}</div>
+            <div class="text-[10px] text-slate-300 tabular-nums mt-1">Lat ${Number(p.lat).toFixed(6)}° • Long ${Number(p.lng).toFixed(6)}°</div>`;
+          item.addEventListener('click', () => { closeBottomSheet(); openPreview(p); });
+          els.reportsList.appendChild(item);
+        });
+      }
+
+      async function exportReportsCsv() {
+        const photos = await dbGetAllPhotos();
+        if (!photos.length) { showToast('No reports to export'); return; }
+        const header = 'Filename,DateTime,Location,Address,Latitude,Longitude,Note\n';
+        const rows = photos.map((p) =>
+          [p.filename, p.dateText, p.header, p.address, p.lat, p.lng, p.note]
+            .map((v) => `"${String(v || '').replace(/"/g, '""')}"`).join(',')
+        ).join('\n');
+        const blob = new Blob([header + rows], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url; a.download = `GPS_Reports_${getTodayStr()}.csv`;
+        document.body.appendChild(a); a.click(); document.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        showToast('CSV Report exported');
+      }
+
+      /* =======================================================
+         15. EVENT BINDINGS
+      ======================================================= */
+      // Screen 1: Language Selection
+      document.querySelectorAll('.lang-row').forEach((row) => {
+        row.addEventListener('click', () => syncLanguageScreenSelection(row.dataset.lang));
+      });
+      els.btnIndianAccordion.addEventListener('click', () => {
+        const hidden = els.indianLangList.classList.toggle('hidden');
+        els.indianChevron.classList.toggle('rotate-180', !hidden);
+      });
+      els.btnContinueLang.addEventListener('click', () => {
+        state.language = selectedLangTemp;
+        state.languageChosen = true;
+        saveState();
+        applyLanguage(state.language);
+        els.languageScreen.classList.add('hidden');
+        startCamera();
+      });
+
+      // Top Toolbar
+      els.btnRatioGrid.addEventListener('click', () => {
+        const order = ['3:4', '1:1', 'Full'];
+        state.camera.ratio = order[(order.indexOf(state.camera.ratio) + 1) % order.length];
+        saveState();
+        applyRatioAndGrid();
+        showToast(`Ratio: ${state.camera.ratio}`);
+      });
+      els.btnFlash.addEventListener('click', cycleFlash);
+      els.btnQuickNote.addEventListener('click', () => {
+        els.inputQuickNote.value = state.stamp.note;
+        els.quickNoteModal.classList.remove('hidden');
+      });
+      els.btnCancelQuickNote.addEventListener('click', () => els.quickNoteModal.classList.add('hidden'));
+      els.btnSaveQuickNote.addEventListener('click', () => {
+        state.stamp.note = els.inputQuickNote.value.trim();
+        state.stamp.showNote = Boolean(state.stamp.note);
+        saveState();
+        syncLiveStamp();
+        els.quickNoteModal.classList.add('hidden');
+        showToast('Note updated');
+      });
+      els.btnTopGallery.addEventListener('click', () => els.inputGallery.click());
+      els.btnFlipCamera.addEventListener('click', () => {
+        state.camera.facingMode = state.camera.facingMode === 'environment' ? 'user' : 'environment';
+        saveState();
+        startCamera();
+      });
+      els.btnSettings.addEventListener('click', () => { syncSettingsSheet(); openBottomSheet(els.settingsSheet); });
+
+      // Viewfinder Tap-to-Focus & Stamp Tap
+      els.viewfinderFrame.addEventListener('click', (e) => {
+        if (e.target.closest('#liveStampWrapper') || e.target.closest('#zoomPill') || e.target.closest('#cameraFallback')) return;
+        const rect = els.viewfinderFrame.getBoundingClientRect();
+        els.focusRing.style.left = `${e.clientX - rect.left}px`;
+        els.focusRing.style.top = `${e.clientY - rect.top}px`;
+        els.focusRing.classList.remove('hidden', 'animate-focus-ring');
+        void els.focusRing.offsetWidth;
+        els.focusRing.classList.add('animate-focus-ring');
+      });
+      els.liveStampWrapper.addEventListener('click', () => { populateEditAddressForm(); openBottomSheet(els.editAddressSheet); });
+
+      // Zoom 1x / 2x
+      document.querySelectorAll('.zoom-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.camera.zoom = Number(btn.dataset.zoom);
+          saveState();
+          applyZoomTransform();
+        });
+      });
+
+      // Fallback Buttons
+      els.btnRetryCamera.addEventListener('click', startCamera);
+      els.btnNativeCameraFallback.addEventListener('click', () => els.inputNativeCamera.click());
+      els.btnGalleryFallback.addEventListener('click', () => els.inputGallery.click());
+
+      // Bottom Mode Switcher
+      document.querySelectorAll('.mode-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const m = btn.dataset.mode;
+          if (m === 'reports') {
+            renderReportsSheet();
+            openBottomSheet(els.reportsSheet);
+            return;
+          }
+          state.captureMode = m;
+          saveState();
+          syncModeButtons();
+        });
+      });
+
+      // Bottom 5-Button Bar
+      els.btnPreview.addEventListener('click', async () => {
+        if (activePhotoRecord) { openPreview(activePhotoRecord); return; }
+        const all = await dbGetAllPhotos();
+        if (all.length) openPreview(all[0]);
+        else showToast('No captured photo yet');
+      });
+      els.btnEditAddress.addEventListener('click', () => { populateEditAddressForm(); openBottomSheet(els.editAddressSheet); });
+      els.btnShutter.addEventListener('click', () => {
+        if (state.captureMode === 'video') toggleVideoRecording();
+        else captureLivePhoto(state.captureMode === 'share');
+      });
+      els.btnStorage.addEventListener('click', () => { renderStorageSheet(); openBottomSheet(els.storageSheet); });
+      els.btnTemplates.addEventListener('click', () => { syncTemplateSheet(); openBottomSheet(els.templatesSheet); });
+
+      // File Inputs
+      els.inputGallery.addEventListener('change', (e) => { handleImageFile(e.target.files[0]); e.target.value = ''; });
+      els.inputNativeCamera.addEventListener('change', (e) => { handleImageFile(e.target.files[0]); e.target.value = ''; });
+
+      // Preview Modal
+      els.btnClosePreview.addEventListener('click', () => { isPreviewOpen = false; els.previewModal.classList.add('hidden'); });
+      els.btnEditStampFromPreview.addEventListener('click', () => { populateEditAddressForm(); openBottomSheet(els.editAddressSheet); });
+      els.btnSavePreview.addEventListener('click', () => downloadRecord(activePhotoRecord));
+      els.btnSharePreview.addEventListener('click', () => sharePhoto(activePhotoRecord));
+      els.btnDeletePreview.addEventListener('click', async () => {
+        if (!activePhotoRecord) return;
+        await dbDeletePhoto(activePhotoRecord.id);
+        activePhotoRecord = null;
+        isPreviewOpen = false;
+        els.previewModal.classList.add('hidden');
+        showToast('Photo deleted');
+      });
+
+      // Backdrop Close
+      els.sheetBackdrop.addEventListener('click', () => closeBottomSheet());
+
+      // Edit Address Sheet
+      els.btnCloseEditAddress.addEventListener('click', () => closeBottomSheet());
+      els.btnModeAuto.addEventListener('click', () => {
+        state.mode = 'auto'; state.dateTime.liveClock = true;
+        saveState(); populateEditAddressForm(); syncLiveStamp(); fetchCurrentGps(false);
+      });
+      els.btnModeManual.addEventListener('click', () => {
+        state.mode = 'manual'; state.dateTime.liveClock = false;
+        saveState(); populateEditAddressForm(); syncLiveStamp();
+      });
+      els.btnFetchGps.addEventListener('click', () => fetchCurrentGps(false));
+      els.btnSearchPlace.addEventListener('click', searchPlaceNominatim);
+      els.inputSearchPlace.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); searchPlaceNominatim(); } });
+      els.chkLiveClock.addEventListener('change', (e) => {
+        state.dateTime.liveClock = e.target.checked;
+        els.customTimeBox.classList.toggle('opacity-45', state.dateTime.liveClock);
+      });
+      els.btnApplyAddress.addEventListener('click', async () => {
+        state.location.header = els.inputHeader.value.trim() || 'Custom Location';
+        state.location.flag = els.selectFlag.value;
+        state.location.address = els.inputAddress.value.trim();
+        const lat = parseFloat(els.inputLat.value), lng = parseFloat(els.inputLng.value);
+        if (isFinite(lat)) state.location.lat = lat;
+        if (isFinite(lng)) state.location.lng = lng;
+        state.dateTime.liveClock = els.chkLiveClock.checked;
+        if (els.inputCustomDate.value) state.dateTime.customDate = els.inputCustomDate.value;
+        if (els.inputCustomTime.value) state.dateTime.customTime = els.inputCustomTime.value;
+        state.dateTime.timezone = els.inputTimezone.value.trim();
+        state.dateTime.dateFormat = els.selectDateFormat.value;
+        state.stamp.note = els.inputCustomNote.value.trim();
+        saveState();
+        syncLiveStamp();
+        await renderMiniMap();
+        closeBottomSheet();
+        if (isPreviewOpen) reRenderActivePreview();
+        else showToast('Address & Date/Time applied');
+      });
+
+      // Templates Sheet
+      els.btnCloseTemplates.addEventListener('click', () => { closeBottomSheet(); if (isPreviewOpen) reRenderActivePreview(); });
+      document.querySelectorAll('.tpl-card').forEach((card) => {
+        card.addEventListener('click', () => {
+          const t = card.dataset.tpl;
+          state.stamp.template = t;
+          if (t === 'classic') { state.stamp.showMap = false; state.stamp.showProExtra = false; state.stamp.showCoords = true; state.stamp.showNote = true; }
+          else if (t === 'classic_map') { state.stamp.showMap = true; state.stamp.showProExtra = false; state.stamp.showCoords = true; state.stamp.showNote = true; }
+          else if (t === 'minimal') { state.stamp.showMap = false; state.stamp.showProExtra = false; state.stamp.showCoords = false; state.stamp.showNote = false; }
+          else if (t === 'pro') { state.stamp.showMap = true; state.stamp.showProExtra = true; state.stamp.showCoords = true; state.stamp.showNote = true; }
+          saveState(); syncTemplateSheet(); syncLiveStamp();
+        });
+      });
+      [
+        ['chkShowMap', 'showMap'], ['chkShowFlag', 'showFlag'], ['chkShowCoords', 'showCoords'],
+        ['chkShowDateTime', 'showDateTime'], ['chkShowNote', 'showNote'], ['chkShowBadge', 'showBadge']
+      ].forEach(([id, key]) => {
+        els[id].addEventListener('change', (e) => { state.stamp[key] = e.target.checked; saveState(); syncLiveStamp(); });
+      });
+
+      // Settings Sheet
+      els.btnCloseSettings.addEventListener('click', () => closeBottomSheet());
+      els.btnOpenLangFromSettings.addEventListener('click', () => { closeBottomSheet(true); openLanguageScreen(); });
+      document.querySelectorAll('.pos-btn').forEach((b) => {
+        b.addEventListener('click', () => { state.stamp.position = b.dataset.pos; saveState(); syncSettingsSheet(); syncLiveStamp(); });
+      });
+      document.querySelectorAll('.mapstyle-btn').forEach((b) => {
+        b.addEventListener('click', () => { state.location.mapStyle = b.dataset.mapstyle; saveState(); syncSettingsSheet(); renderMiniMap(); });
+      });
+      els.chkGridSetting.addEventListener('change', (e) => { state.camera.grid = e.target.checked; saveState(); applyRatioAndGrid(); });
+      els.chk24HrSetting.addEventListener('change', (e) => { state.dateTime.use24Hour = e.target.checked; saveState(); syncLiveStamp(); });
+
+      // Storage & Reports Sheets
+      els.btnCloseStorage.addEventListener('click', () => closeBottomSheet());
+      els.btnCloseReports.addEventListener('click', () => closeBottomSheet());
+      els.btnExportCsv.addEventListener('click', exportReportsCsv);
+
+      /* =======================================================
+         16. INITIALIZATION
+      ======================================================= */
+      async function init() {
+        applyLanguage(state.language);
+        applyRatioAndGrid();
+        applyZoomTransform();
+        updateFlashUI();
+        syncModeButtons();
+        syncLiveStamp();
+        renderMiniMap();
+
+        // Load latest photo thumbnail from IndexedDB
+        const existing = await dbGetAllPhotos();
+        if (existing.length) {
+          activePhotoRecord = existing[0];
+          updatePreviewThumb(existing[0].stampedDataUrl);
+        }
+
+        // Show Screen 1 (Language Selection) on first launch
+        if (!state.languageChosen) {
+          openLanguageScreen();
+        } else {
+          startCamera();
+        }
+
+        // Live clock tick
+        setInterval(() => {
+          if (state.dateTime.liveClock) syncLiveStamp();
+        }, 1000);
+
+        if (state.mode === 'auto') fetchCurrentGps(true);
+      }
+
+      window.addEventListener('load', init);
+      window.addEventListener('beforeunload', stopCamera);
+    })();
+  </script>
+</body>
+</html>
+```
