@@ -1,0 +1,8 @@
+{
+  "appId": "com.personal.gpsmapcamera",
+  "appName": "GPS Map Camera",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "https"
+  }
+}
