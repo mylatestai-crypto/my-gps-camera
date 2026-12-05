@@ -37,7 +37,7 @@ jobs:
           npx cap add android
           npx cap sync android
 
-      - name: Add Camera & GPS Permissions
+      - name: Add Camera, GPS & Storage Permissions
         run: |
           node << 'EOF'
           const fs = require('fs');
@@ -48,6 +48,7 @@ jobs:
             '<uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />',
             '<uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />',
             '<uses-permission android:name="android.permission.RECORD_AUDIO" />',
+            '<uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="28" />',
             '<uses-feature android:name="android.hardware.camera" android:required="false" />'
           ].join('\n    ');
           if (!xml.includes('android.permission.CAMERA')) {
@@ -55,6 +56,276 @@ jobs:
             fs.writeFileSync(p, xml);
           }
           EOF
+
+      - name: Add Native AndroidGallery Bridge
+        run: |
+          mkdir -p android/app/src/main/java/com/personal/gpsmapcamera
+          cat << 'JAVA_EOF' > android/app/src/main/java/com/personal/gpsmapcamera/MainActivity.java
+          package com.personal.gpsmapcamera;
+
+          import android.content.ContentResolver;
+          import android.content.ContentValues;
+          import android.content.Intent;
+          import android.media.MediaScannerConnection;
+          import android.net.Uri;
+          import android.os.Build;
+          import android.os.Bundle;
+          import android.os.Environment;
+          import android.provider.MediaStore;
+          import android.util.Base64;
+          import android.webkit.JavascriptInterface;
+          import android.widget.Toast;
+          import androidx.core.content.FileProvider;
+          import com.getcapacitor.BridgeActivity;
+          import java.io.File;
+          import java.io.FileOutputStream;
+          import java.io.OutputStream;
+          import java.util.Map;
+          import java.util.concurrent.ConcurrentHashMap;
+          import java.util.concurrent.atomic.AtomicInteger;
+
+          public class MainActivity extends BridgeActivity {
+
+              @Override
+              public void onCreate(Bundle savedInstanceState) {
+                  super.onCreate(savedInstanceState);
+                  if (this.bridge != null && this.bridge.getWebView() != null) {
+                      this.bridge.getWebView().addJavascriptInterface(new AndroidGalleryBridge(), "AndroidGallery");
+                  }
+              }
+
+              private static class Transfer {
+                  String filename;
+                  String mimeType;
+                  final StringBuilder data = new StringBuilder();
+              }
+
+              public class AndroidGalleryBridge {
+                  private final Map<String, Transfer> transfers = new ConcurrentHashMap<>();
+                  private final AtomicInteger counter = new AtomicInteger(1);
+                  private volatile String lastId = "";
+
+                  private String startTransfer(String id, String filename, String mimeType) {
+                      String key = (id == null || id.isEmpty()) ? ("t_" + counter.getAndIncrement()) : id;
+                      Transfer t = new Transfer();
+                      t.filename = filename;
+                      t.mimeType = mimeType;
+                      transfers.put(key, t);
+                      lastId = key;
+                      return key;
+                  }
+
+                  @JavascriptInterface
+                  public String beginFile() {
+                      return startTransfer(null, null, null);
+                  }
+
+                  @JavascriptInterface
+                  public String beginFile(String filename) {
+                      return startTransfer(null, filename, null);
+                  }
+
+                  @JavascriptInterface
+                  public String beginFile(String filename, String mimeType) {
+                      return startTransfer(null, filename, mimeType);
+                  }
+
+                  @JavascriptInterface
+                  public String beginFile(String id, String filename, String mimeType) {
+                      return startTransfer(id, filename, mimeType);
+                  }
+
+                  @JavascriptInterface
+                  public void appendChunk(String chunk) {
+                      Transfer t = transfers.get(lastId);
+                      if (t == null) {
+                          startTransfer(null, null, null);
+                          t = transfers.get(lastId);
+                      }
+                      if (t != null && chunk != null) {
+                          t.data.append(chunk);
+                      }
+                  }
+
+                  @JavascriptInterface
+                  public void appendChunk(String id, String chunk) {
+                      Transfer t = transfers.get(id);
+                      if (t == null) {
+                          t = transfers.get(lastId);
+                      }
+                      if (t != null && chunk != null) {
+                          t.data.append(chunk);
+                      }
+                  }
+
+                  @JavascriptInterface
+                  public boolean finishSave() {
+                      return processTransfer(lastId, null, null, false);
+                  }
+
+                  @JavascriptInterface
+                  public boolean finishSave(String idOrName) {
+                      if (transfers.containsKey(idOrName)) {
+                          return processTransfer(idOrName, null, null, false);
+                      }
+                      return processTransfer(lastId, idOrName, null, false);
+                  }
+
+                  @JavascriptInterface
+                  public boolean finishSave(String filename, String mimeType) {
+                      return processTransfer(lastId, filename, mimeType, false);
+                  }
+
+                  @JavascriptInterface
+                  public boolean finishSave(String id, String filename, String mimeType) {
+                      return processTransfer(id, filename, mimeType, false);
+                  }
+
+                  @JavascriptInterface
+                  public boolean finishShare() {
+                      return processTransfer(lastId, null, null, true);
+                  }
+
+                  @JavascriptInterface
+                  public boolean finishShare(String idOrName) {
+                      if (transfers.containsKey(idOrName)) {
+                          return processTransfer(idOrName, null, null, true);
+                      }
+                      return processTransfer(lastId, idOrName, null, true);
+                  }
+
+                  @JavascriptInterface
+                  public boolean finishShare(String filename, String mimeType) {
+                      return processTransfer(lastId, filename, mimeType, true);
+                  }
+
+                  @JavascriptInterface
+                  public boolean finishShare(String id, String filename, String mimeType) {
+                      return processTransfer(id, filename, mimeType, true);
+                  }
+
+                  private String inferMime(String filename, String mimeType) {
+                      if (mimeType != null && !mimeType.trim().isEmpty()) {
+                          return mimeType.trim();
+                      }
+                      String lower = filename == null ? "" : filename.toLowerCase();
+                      if (lower.endsWith(".mp4")) return "video/mp4";
+                      if (lower.endsWith(".webm")) return "video/webm";
+                      if (lower.endsWith(".png")) return "image/png";
+                      if (lower.endsWith(".kmz")) return "application/vnd.google-earth.kmz";
+                      if (lower.endsWith(".kml")) return "application/vnd.google-earth.kml+xml";
+                      if (lower.endsWith(".csv")) return "text/csv";
+                      if (lower.endsWith(".html")) return "text/html";
+                      return "image/jpeg";
+                  }
+
+                  private boolean processTransfer(String id, String overrideName, String overrideMime, boolean shareOnly) {
+                      Transfer t = (id != null && transfers.containsKey(id)) ? transfers.remove(id) : transfers.remove(lastId);
+                      if (t == null || t.data.length() == 0) {
+                          return false;
+                      }
+                      String rawName = (overrideName != null && !overrideName.isEmpty()) ? overrideName : t.filename;
+                      String rawMime = (overrideMime != null && !overrideMime.isEmpty()) ? overrideMime : t.mimeType;
+                      if (rawName != null && rawName.contains("/") && (rawMime == null || !rawMime.contains("/"))) {
+                          String tmp = rawName;
+                          rawName = rawMime;
+                          rawMime = tmp;
+                      }
+                      String mime = inferMime(rawName, rawMime);
+                      String name = rawName;
+                      if (name == null || name.trim().isEmpty()) {
+                          String ext = mime.startsWith("video/") ? ".webm" : ".jpg";
+                          name = "GPS_Camera_" + System.currentTimeMillis() + ext;
+                      }
+                      name = name.replaceAll("[^a-zA-Z0-9._-]", "_");
+
+                      try {
+                          String b64 = t.data.toString();
+                          int comma = b64.indexOf(',');
+                          if (comma >= 0 && comma < 120) {
+                              b64 = b64.substring(comma + 1);
+                          }
+                          byte[] bytes = Base64.decode(b64, Base64.DEFAULT);
+
+                          if (shareOnly) {
+                              File outFile = new File(getCacheDir(), name);
+                              try (FileOutputStream fos = new FileOutputStream(outFile)) {
+                                  fos.write(bytes);
+                              }
+                              final Uri uri = FileProvider.getUriForFile(
+                                  MainActivity.this,
+                                  getPackageName() + ".fileprovider",
+                                  outFile
+                              );
+                              final String shareMime = mime;
+                              runOnUiThread(() -> {
+                                  Intent intent = new Intent(Intent.ACTION_SEND);
+                                  intent.setType(shareMime);
+                                  intent.putExtra(Intent.EXTRA_STREAM, uri);
+                                  intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                                  startActivity(Intent.createChooser(intent, "Share"));
+                              });
+                              return true;
+                          }
+
+                          if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                              ContentResolver resolver = getContentResolver();
+                              ContentValues values = new ContentValues();
+                              values.put(MediaStore.MediaColumns.DISPLAY_NAME, name);
+                              values.put(MediaStore.MediaColumns.MIME_TYPE, mime);
+                              values.put(MediaStore.MediaColumns.IS_PENDING, 1);
+
+                              Uri collection;
+                              if (mime.startsWith("image/")) {
+                                  collection = MediaStore.Images.Media.EXTERNAL_CONTENT_URI;
+                                  values.put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_PICTURES + "/GPS Map Camera");
+                              } else if (mime.startsWith("video/")) {
+                                  collection = MediaStore.Video.Media.EXTERNAL_CONTENT_URI;
+                                  values.put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_MOVIES + "/GPS Map Camera");
+                              } else {
+                                  collection = MediaStore.Downloads.EXTERNAL_CONTENT_URI;
+                                  values.put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS + "/GPS Map Camera");
+                              }
+
+                              Uri itemUri = resolver.insert(collection, values);
+                              if (itemUri == null) return false;
+
+                              try (OutputStream os = resolver.openOutputStream(itemUri)) {
+                                  if (os == null) return false;
+                                  os.write(bytes);
+                              }
+
+                              values.clear();
+                              values.put(MediaStore.MediaColumns.IS_PENDING, 0);
+                              resolver.update(itemUri, values, null, null);
+                              return true;
+                          } else {
+                              String dirType = mime.startsWith("image/")
+                                  ? Environment.DIRECTORY_PICTURES
+                                  : (mime.startsWith("video/") ? Environment.DIRECTORY_MOVIES : Environment.DIRECTORY_DOWNLOADS);
+                              File dir = new File(Environment.getExternalStoragePublicDirectory(dirType), "GPS Map Camera");
+                              if (!dir.exists()) dir.mkdirs();
+                              File outFile = new File(dir, name);
+                              try (FileOutputStream fos = new FileOutputStream(outFile)) {
+                                  fos.write(bytes);
+                              }
+                              MediaScannerConnection.scanFile(
+                                  MainActivity.this,
+                                  new String[]{outFile.getAbsolutePath()},
+                                  new String[]{mime},
+                                  null
+                              );
+                              return true;
+                          }
+                      } catch (Exception e) {
+                          final String msg = "Save error: " + e.getMessage();
+                          runOnUiThread(() -> Toast.makeText(MainActivity.this, msg, Toast.LENGTH_LONG).show());
+                          return false;
+                      }
+                  }
+              }
+          }
+          JAVA_EOF
 
       - name: Build Debug APK
         run: |
