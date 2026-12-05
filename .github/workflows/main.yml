@@ -59,9 +59,10 @@ jobs:
 
       - name: Add Native AndroidGallery Bridge
         run: |
-          mkdir -p android/app/src/main/java/com/personal/gpsmapcamera
-          cat << 'JAVA_EOF' > android/app/src/main/java/com/personal/gpsmapcamera/MainActivity.java
-          package com.personal.gpsmapcamera;
+          MAIN_ACT=$(find android/app/src/main/java -name "MainActivity.java" | head -n 1)
+          PKG=$(grep "^package " "$MAIN_ACT" | head -n 1)
+          echo "$PKG" > "$MAIN_ACT"
+          cat << 'JAVA_EOF' >> "$MAIN_ACT"
 
           import android.content.ContentResolver;
           import android.content.ContentValues;
@@ -74,6 +75,7 @@ jobs:
           import android.provider.MediaStore;
           import android.util.Base64;
           import android.webkit.JavascriptInterface;
+          import android.webkit.WebView;
           import android.widget.Toast;
           import androidx.core.content.FileProvider;
           import com.getcapacitor.BridgeActivity;
@@ -90,7 +92,15 @@ jobs:
               public void onCreate(Bundle savedInstanceState) {
                   super.onCreate(savedInstanceState);
                   if (this.bridge != null && this.bridge.getWebView() != null) {
-                      this.bridge.getWebView().addJavascriptInterface(new AndroidGalleryBridge(), "AndroidGallery");
+                      final WebView wv = this.bridge.getWebView();
+                      wv.addJavascriptInterface(new AndroidGalleryBridge(), "AndroidGallery");
+                      wv.post(() -> {
+                          String url = wv.getUrl();
+                          if (url == null || url.isEmpty() || "about:blank".equals(url)) {
+                              url = "https://localhost/";
+                          }
+                          wv.loadUrl(url);
+                      });
                   }
               }
 
@@ -105,35 +115,47 @@ jobs:
                   private final AtomicInteger counter = new AtomicInteger(1);
                   private volatile String lastId = "";
 
-                  private String startTransfer(String id, String filename, String mimeType) {
-                      String key = (id == null || id.isEmpty()) ? ("t_" + counter.getAndIncrement()) : id;
+                  @JavascriptInterface
+                  public boolean isAvailable() {
+                      return true;
+                  }
+
+                  private String startTransfer(String a, String b, String c) {
+                      String id = null;
+                      String filename = null;
+                      String mime = null;
+                      String[] args = new String[]{a, b, c};
+                      for (String s : args) {
+                          if (s == null || s.trim().isEmpty()) continue;
+                          String v = s.trim();
+                          if (v.contains("/") && mime == null) {
+                              mime = v;
+                          } else if (v.contains(".") && filename == null) {
+                              filename = v;
+                          } else if (id == null) {
+                              id = v;
+                          }
+                      }
+                      String key = (id == null) ? ("t_" + counter.getAndIncrement()) : id;
                       Transfer t = new Transfer();
                       t.filename = filename;
-                      t.mimeType = mimeType;
+                      t.mimeType = mime;
                       transfers.put(key, t);
                       lastId = key;
                       return key;
                   }
 
                   @JavascriptInterface
-                  public String beginFile() {
-                      return startTransfer(null, null, null);
-                  }
+                  public String beginFile() { return startTransfer(null, null, null); }
 
                   @JavascriptInterface
-                  public String beginFile(String filename) {
-                      return startTransfer(null, filename, null);
-                  }
+                  public String beginFile(String a) { return startTransfer(a, null, null); }
 
                   @JavascriptInterface
-                  public String beginFile(String filename, String mimeType) {
-                      return startTransfer(null, filename, mimeType);
-                  }
+                  public String beginFile(String a, String b) { return startTransfer(a, b, null); }
 
                   @JavascriptInterface
-                  public String beginFile(String id, String filename, String mimeType) {
-                      return startTransfer(id, filename, mimeType);
-                  }
+                  public String beginFile(String a, String b, String c) { return startTransfer(a, b, c); }
 
                   @JavascriptInterface
                   public void appendChunk(String chunk) {
@@ -149,8 +171,9 @@ jobs:
 
                   @JavascriptInterface
                   public void appendChunk(String id, String chunk) {
-                      Transfer t = transfers.get(id);
+                      Transfer t = (id != null && transfers.containsKey(id)) ? transfers.get(id) : transfers.get(lastId);
                       if (t == null) {
+                          startTransfer(id, null, null);
                           t = transfers.get(lastId);
                       }
                       if (t != null && chunk != null) {
@@ -158,55 +181,64 @@ jobs:
                       }
                   }
 
-                  @JavascriptInterface
-                  public boolean finishSave() {
-                      return processTransfer(lastId, null, null, false);
-                  }
-
-                  @JavascriptInterface
-                  public boolean finishSave(String idOrName) {
-                      if (transfers.containsKey(idOrName)) {
-                          return processTransfer(idOrName, null, null, false);
+                  private boolean resolveAndProcess(String a, String b, String c, boolean shareOnly) {
+                      String id = null;
+                      String filename = null;
+                      String mime = null;
+                      String[] args = new String[]{a, b, c};
+                      for (String s : args) {
+                          if (s == null || s.trim().isEmpty()) continue;
+                          String v = s.trim();
+                          if (id == null && transfers.containsKey(v)) {
+                              id = v;
+                          } else if (v.contains("/") && mime == null) {
+                              mime = v;
+                          } else if (v.contains(".") && filename == null) {
+                              filename = v;
+                          } else if (id == null) {
+                              id = v;
+                          }
                       }
-                      return processTransfer(lastId, idOrName, null, false);
+                      return processTransfer(id, filename, mime, shareOnly);
                   }
 
                   @JavascriptInterface
-                  public boolean finishSave(String filename, String mimeType) {
-                      return processTransfer(lastId, filename, mimeType, false);
-                  }
+                  public boolean finishSave() { return resolveAndProcess(null, null, null, false); }
 
                   @JavascriptInterface
-                  public boolean finishSave(String id, String filename, String mimeType) {
+                  public boolean finishSave(String a) { return resolveAndProcess(a, null, null, false); }
+
+                  @JavascriptInterface
+                  public boolean finishSave(String a, String b) { return resolveAndProcess(a, b, null, false); }
+
+                  @JavascriptInterface
+                  public boolean finishSave(String a, String b, String c) { return resolveAndProcess(a, b, c, false); }
+
+                  @JavascriptInterface
+                  public boolean finishShare() { return resolveAndProcess(null, null, null, true); }
+
+                  @JavascriptInterface
+                  public boolean finishShare(String a) { return resolveAndProcess(a, null, null, true); }
+
+                  @JavascriptInterface
+                  public boolean finishShare(String a, String b) { return resolveAndProcess(a, b, null, true); }
+
+                  @JavascriptInterface
+                  public boolean finishShare(String a, String b, String c) { return resolveAndProcess(a, b, c, true); }
+
+                  @JavascriptInterface
+                  public boolean saveFile(String filename, String base64, String mimeType) {
+                      String id = startTransfer(filename, mimeType, null);
+                      appendChunk(id, base64);
                       return processTransfer(id, filename, mimeType, false);
                   }
 
-                  @JavascriptInterface
-                  public boolean finishShare() {
-                      return processTransfer(lastId, null, null, true);
-                  }
-
-                  @JavascriptInterface
-                  public boolean finishShare(String idOrName) {
-                      if (transfers.containsKey(idOrName)) {
-                          return processTransfer(idOrName, null, null, true);
-                      }
-                      return processTransfer(lastId, idOrName, null, true);
-                  }
-
-                  @JavascriptInterface
-                  public boolean finishShare(String filename, String mimeType) {
-                      return processTransfer(lastId, filename, mimeType, true);
-                  }
-
-                  @JavascriptInterface
-                  public boolean finishShare(String id, String filename, String mimeType) {
-                      return processTransfer(id, filename, mimeType, true);
-                  }
-
                   private String inferMime(String filename, String mimeType) {
-                      if (mimeType != null && !mimeType.trim().isEmpty()) {
-                          return mimeType.trim();
+                      if (mimeType != null && mimeType.contains("/")) {
+                          String clean = mimeType.trim();
+                          int semi = clean.indexOf(';');
+                          if (semi > 0) clean = clean.substring(0, semi).trim();
+                          if (!clean.isEmpty()) return clean;
                       }
                       String lower = filename == null ? "" : filename.toLowerCase();
                       if (lower.endsWith(".mp4")) return "video/mp4";
@@ -222,16 +254,14 @@ jobs:
                   private boolean processTransfer(String id, String overrideName, String overrideMime, boolean shareOnly) {
                       Transfer t = (id != null && transfers.containsKey(id)) ? transfers.remove(id) : transfers.remove(lastId);
                       if (t == null || t.data.length() == 0) {
+                          runOnUiThread(() -> Toast.makeText(MainActivity.this, "Save error: empty data", Toast.LENGTH_LONG).show());
                           return false;
                       }
+
                       String rawName = (overrideName != null && !overrideName.isEmpty()) ? overrideName : t.filename;
                       String rawMime = (overrideMime != null && !overrideMime.isEmpty()) ? overrideMime : t.mimeType;
-                      if (rawName != null && rawName.contains("/") && (rawMime == null || !rawMime.contains("/"))) {
-                          String tmp = rawName;
-                          rawName = rawMime;
-                          rawMime = tmp;
-                      }
                       String mime = inferMime(rawName, rawMime);
+
                       String name = rawName;
                       if (name == null || name.trim().isEmpty()) {
                           String ext = mime.startsWith("video/") ? ".webm" : ".jpg";
@@ -240,7 +270,7 @@ jobs:
                       name = name.replaceAll("[^a-zA-Z0-9._-]", "_");
 
                       try {
-                          String b64 = t.data.toString();
+                          String b64 = t.data.toString().trim();
                           int comma = b64.indexOf(',');
                           if (comma >= 0 && comma < 120) {
                               b64 = b64.substring(comma + 1);
@@ -274,6 +304,9 @@ jobs:
                               values.put(MediaStore.MediaColumns.DISPLAY_NAME, name);
                               values.put(MediaStore.MediaColumns.MIME_TYPE, mime);
                               values.put(MediaStore.MediaColumns.IS_PENDING, 1);
+                              long nowSec = System.currentTimeMillis() / 1000L;
+                              values.put(MediaStore.MediaColumns.DATE_ADDED, nowSec);
+                              values.put(MediaStore.MediaColumns.DATE_MODIFIED, nowSec);
 
                               Uri collection;
                               if (mime.startsWith("image/")) {
@@ -288,16 +321,23 @@ jobs:
                               }
 
                               Uri itemUri = resolver.insert(collection, values);
-                              if (itemUri == null) return false;
+                              if (itemUri == null) {
+                                  runOnUiThread(() -> Toast.makeText(MainActivity.this, "Save error: MediaStore null", Toast.LENGTH_LONG).show());
+                                  return false;
+                              }
 
                               try (OutputStream os = resolver.openOutputStream(itemUri)) {
                                   if (os == null) return false;
                                   os.write(bytes);
+                                  os.flush();
                               }
 
                               values.clear();
                               values.put(MediaStore.MediaColumns.IS_PENDING, 0);
                               resolver.update(itemUri, values, null, null);
+
+                              final String savedName = name;
+                              runOnUiThread(() -> Toast.makeText(MainActivity.this, "Gallery mein save ho gaya: " + savedName, Toast.LENGTH_SHORT).show());
                               return true;
                           } else {
                               String dirType = mime.startsWith("image/")
@@ -315,6 +355,8 @@ jobs:
                                   new String[]{mime},
                                   null
                               );
+                              final String savedName = name;
+                              runOnUiThread(() -> Toast.makeText(MainActivity.this, "Gallery mein save ho gaya: " + savedName, Toast.LENGTH_SHORT).show());
                               return true;
                           }
                       } catch (Exception e) {
